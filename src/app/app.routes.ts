@@ -22,6 +22,7 @@ import { FinancialReportsComponent } from './features/accounting/financial-repor
 
 import { AuditLogsListComponent } from './features/settings/audit-logs/audit-logs-list.component';
 import { BusinessProfileComponent } from './features/settings/business/business-profile.component';
+import { SmartPurchaseAssistantComponent } from './features/ai-assistant/smart-purchase-assistant.component';
 
 export const routes: Routes = [
   {
@@ -91,6 +92,15 @@ export const routes: Routes = [
       {
         path: 'purchases/suppliers',
         component: SuppliersListComponent
+      },
+      {
+        path: 'ai-assistant',
+        redirectTo: 'ai-assistant/smart-purchase',
+        pathMatch: 'full'
+      },
+      {
+        path: 'ai-assistant/smart-purchase',
+        component: SmartPurchaseAssistantComponent
       },
       {
         path: 'accounts',

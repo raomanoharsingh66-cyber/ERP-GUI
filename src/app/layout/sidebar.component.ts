@@ -45,6 +45,21 @@ interface NavItem {
           }
         </ul>
 
+        <div class="nav-category">AI ASSISTANT</div>
+        <ul class="nav-list">
+          @for (item of aiNavItems; track item.route) {
+            <li>
+              <a [routerLink]="item.route" routerLinkActive="active" class="nav-link nav-link-ai">
+                <span class="nav-icon" [innerHTML]="item.icon"></span>
+                <span class="nav-label">{{ item.label }}</span>
+                @if (item.badge) {
+                  <span class="badge badge-ai ml-auto">{{ item.badge }}</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+
         <div class="nav-category">OPERATIONS</div>
         <ul class="nav-list">
           @for (item of operationNavItems; track item.route) {
@@ -168,6 +183,25 @@ interface NavItem {
     .ml-auto {
       margin-left: auto;
     }
+    .nav-link-ai {
+      background: rgba(99, 102, 241, 0.08);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      color: #c7d2fe;
+    }
+    .nav-link-ai:hover {
+      background: rgba(99, 102, 241, 0.18);
+      color: #ffffff;
+      border-color: rgba(99, 102, 241, 0.5);
+    }
+    .badge-ai {
+      background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+      color: #ffffff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      box-shadow: 0 2px 8px rgba(168, 85, 247, 0.4);
+    }
     .sidebar-footer {
       padding: 1rem;
       border-top: 1px solid var(--border-subtle);
@@ -241,6 +275,15 @@ export class SidebarComponent {
       label: 'Suppliers',
       route: '/purchases/suppliers',
       icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>`
+    }
+  ];
+
+  aiNavItems: NavItem[] = [
+    {
+      label: 'Smart Purchase Assistant',
+      route: '/ai-assistant/smart-purchase',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>`,
+      badge: 'AI ✨'
     }
   ];
 
