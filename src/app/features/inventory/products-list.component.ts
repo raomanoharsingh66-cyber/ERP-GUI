@@ -181,18 +181,30 @@ interface ProductItem {
                 <div class="form-group">
                   <label class="form-label">Category</label>
                   <select [(ngModel)]="newProduct.categoryName" name="categoryName" class="form-input">
-                    <option value="Finished Goods">Finished Goods</option>
-                    <option value="Raw Materials">Raw Materials</option>
-                    <option value="Spare Parts">Spare Parts</option>
+                    @if (categories().length > 0) {
+                      @for (c of categories(); track c.id) {
+                        <option [value]="c.name">{{ c.name }}</option>
+                      }
+                    } @else {
+                      <option value="Finished Goods">Finished Goods</option>
+                      <option value="Raw Materials">Raw Materials</option>
+                      <option value="Spare Parts">Spare Parts</option>
+                    }
                   </select>
                 </div>
                 <div class="form-group">
                   <label class="form-label">Unit of Measure (UOM)</label>
                   <select [(ngModel)]="newProduct.unitOfMeasureCode" name="unitOfMeasureCode" class="form-input">
-                    <option value="PCS">PCS (Piece)</option>
-                    <option value="KG">KG (Kilogram)</option>
-                    <option value="BOX">BOX (Pack/Box)</option>
-                    <option value="MTR">MTR (Meter)</option>
+                    @if (unitsOfMeasure().length > 0) {
+                      @for (u of unitsOfMeasure(); track u.id) {
+                        <option [value]="u.code">{{ u.code }} ({{ u.name }})</option>
+                      }
+                    } @else {
+                      <option value="PCS">PCS (Piece)</option>
+                      <option value="KG">KG (Kilogram)</option>
+                      <option value="BOX">BOX (Pack/Box)</option>
+                      <option value="MTR">MTR (Meter)</option>
+                    }
                   </select>
                 </div>
               </div>
@@ -491,6 +503,8 @@ export class ProductsListComponent implements OnInit {
   private notification = inject(NotificationService);
 
   products = signal<ProductItem[]>([]);
+  categories = signal<any[]>([]);
+  unitsOfMeasure = signal<any[]>([]);
   searchQuery = '';
   lowStockOnly = signal<boolean>(false);
   showModal = signal<boolean>(false);
@@ -498,7 +512,9 @@ export class ProductsListComponent implements OnInit {
   newProduct = {
     name: '',
     sku: '',
+    categoryId: '',
     categoryName: 'Finished Goods',
+    unitOfMeasureId: '',
     unitOfMeasureCode: 'PCS',
     purchasePrice: 100,
     sellingPrice: 150,
@@ -509,6 +525,35 @@ export class ProductsListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadProducts();
+    this.loadMetadata();
+  }
+
+  loadMetadata(): void {
+    this.api.get<any>('categories').subscribe({
+      next: (res) => {
+        if (res && res.data) {
+          const list = Array.isArray(res.data) ? res.data : (res.data.items || []);
+          this.categories.set(list);
+          if (list.length > 0 && !this.newProduct.categoryId) {
+            this.newProduct.categoryId = list[0].id;
+            this.newProduct.categoryName = list[0].name;
+          }
+        }
+      }
+    });
+
+    this.api.get<any>('unitsofmeasure').subscribe({
+      next: (res) => {
+        if (res && res.data) {
+          const list = Array.isArray(res.data) ? res.data : (res.data.items || []);
+          this.unitsOfMeasure.set(list);
+          if (list.length > 0 && !this.newProduct.unitOfMeasureId) {
+            this.newProduct.unitOfMeasureId = list[0].id;
+            this.newProduct.unitOfMeasureCode = list[0].code;
+          }
+        }
+      }
+    });
   }
 
   loadProducts(): void {
@@ -608,7 +653,13 @@ export class ProductsListComponent implements OnInit {
   }
 
   saveProduct(): void {
-    this.api.post('products', {
+    const matchedCategory = this.categories().find(c => c.name === this.newProduct.categoryName || c.id === this.newProduct.categoryId) 
+      || (this.categories().length > 0 ? this.categories()[0] : null);
+
+    const matchedUom = this.unitsOfMeasure().find(u => u.code === this.newProduct.unitOfMeasureCode || u.id === this.newProduct.unitOfMeasureId) 
+      || (this.unitsOfMeasure().length > 0 ? this.unitsOfMeasure()[0] : null);
+
+    const payload: any = {
       name: this.newProduct.name,
       sku: this.newProduct.sku,
       purchasePrice: this.newProduct.purchasePrice,
@@ -616,10 +667,19 @@ export class ProductsListComponent implements OnInit {
       taxRate: this.newProduct.taxRate,
       minStockLevel: this.newProduct.minStockLevel,
       initialQuantity: this.newProduct.initialStock
-    }).subscribe({
+    };
+
+    if (matchedCategory && matchedCategory.id) {
+      payload.categoryId = matchedCategory.id;
+    }
+    if (matchedUom && matchedUom.id) {
+      payload.unitOfMeasureId = matchedUom.id;
+    }
+
+    this.api.post('products', payload).subscribe({
       next: (res) => {
         if (res.success) {
-          this.notification.success('SKU Registered', `Product ${this.newProduct.sku} created successfully.`);
+          this.notification.success('SKU Registered', `Product ${this.newProduct.sku} created successfully in database.`);
           this.closeModal();
           this.loadProducts();
         } else {
