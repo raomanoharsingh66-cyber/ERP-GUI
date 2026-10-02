@@ -4,11 +4,13 @@ import { RouterModule } from '@angular/router';
 import { SidebarComponent } from './sidebar.component';
 import { NavbarComponent } from './navbar.component';
 import { NotificationService } from '../core/services/notification.service';
+import { AiSupportService } from '../core/services/ai-support.service';
+import { AiSupportDrawerComponent } from '../features/ai-support/ai-support-drawer.component';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule, SidebarComponent, NavbarComponent],
+  imports: [CommonModule, RouterModule, SidebarComponent, NavbarComponent, AiSupportDrawerComponent],
   template: `
     <div class="layout-container">
       <app-sidebar></app-sidebar>
@@ -19,6 +21,15 @@ import { NotificationService } from '../core/services/notification.service';
         </main>
       </div>
 
+      <!-- AI Guided Support & Troubleshooting Drawer -->
+      <app-ai-support-drawer></app-ai-support-drawer>
+
+      <!-- Global Floating AI Help Trigger Button -->
+      <button class="floating-ai-trigger pulse-ai" (click)="aiSupport.openDrawer()" title="Ask BizFlow AI: Guided Support & Troubleshooting">
+        <span class="ai-sparkle-icon">✨</span>
+        <span class="ai-trigger-label">Ask BizFlow AI</span>
+      </button>
+
       <!-- Toast Container -->
       <div class="toast-container">
         @for (toast of notificationService.toasts(); track toast.id) {
@@ -26,6 +37,11 @@ import { NotificationService } from '../core/services/notification.service';
             <div class="toast-body">
               <strong class="toast-title">{{ toast.title }}</strong>
               <p class="toast-message">{{ toast.message }}</p>
+              @if (toast.type === 'error') {
+                <button (click)="aiSupport.openDrawer(undefined, { message: toast.message })" class="toast-ai-action">
+                  Explain with AI ✨
+                </button>
+              }
             </div>
             <button (click)="notificationService.remove(toast.id)" class="toast-close">&times;</button>
           </div>
@@ -107,8 +123,80 @@ import { NotificationService } from '../core/services/notification.service';
       font-size: 1.25rem;
       line-height: 1;
     }
+    .toast-ai-action {
+      margin-top: 0.5rem;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.725rem;
+      font-weight: 600;
+      color: #818cf8;
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.2s ease;
+    }
+    .toast-ai-action:hover {
+      background: rgba(99, 102, 241, 0.3);
+      color: #a5b4fc;
+      transform: translateY(-1px);
+    }
+    .floating-ai-trigger {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.75rem 1.25rem;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.5), 0 8px 10px -6px rgba(168, 85, 247, 0.4);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .floating-ai-trigger:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 15px 30px -5px rgba(99, 102, 241, 0.7), 0 10px 12px -5px rgba(168, 85, 247, 0.5);
+    }
+    .floating-ai-trigger:active {
+      transform: translateY(0) scale(0.98);
+    }
+    .ai-sparkle-icon {
+      font-size: 1.1rem;
+      animation: sparkleRotate 3s infinite linear;
+    }
+    @keyframes sparkleRotate {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.15); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .pulse-ai {
+      animation: pulseGlow 2.5s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.5), 0 0 0 0 rgba(99, 102, 241, 0.5);
+      }
+      50% {
+        box-shadow: 0 14px 28px -5px rgba(168, 85, 247, 0.6), 0 0 0 8px rgba(168, 85, 247, 0);
+      }
+    }
+    .ai-trigger-label {
+      font-weight: 600;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
   `]
 })
 export class MainLayoutComponent {
   notificationService = inject(NotificationService);
+  aiSupport = inject(AiSupportService);
 }

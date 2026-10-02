@@ -2,6 +2,7 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../core/services/auth.service';
 import { ApiService } from '../core/services/api.service';
+import { AiSupportService } from '../core/services/ai-support.service';
 
 @Component({
   selector: 'app-navbar',
@@ -19,6 +20,12 @@ import { ApiService } from '../core/services/api.service';
 
       <!-- Right Actions -->
       <div class="navbar-actions">
+        <!-- Ask AI Header Trigger -->
+        <button class="ai-header-btn" (click)="aiSupport.openDrawer()" title="Ask BizFlow AI Support & Troubleshooting">
+          <span class="ai-icon">✨</span>
+          <span>Ask BizFlow AI</span>
+        </button>
+
         <!-- API Heartbeat indicator -->
         <div class="api-status-pill" [class.connected]="isApiConnected()">
           <span class="status-dot"></span>
@@ -211,6 +218,31 @@ import { ApiService } from '../core/services/api.service';
     .logout-btn:hover {
       color: var(--accent-rose);
     }
+    .ai-header-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-size: 0.775rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(168, 85, 247, 0.2));
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      color: #c084fc;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(168, 85, 247, 0.15);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .ai-header-btn:hover {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(168, 85, 247, 0.4));
+      border-color: rgba(168, 85, 247, 0.8);
+      color: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+    }
+    .ai-icon {
+      font-size: 0.9rem;
+    }
     .w-4 { width: 1rem; }
     .h-4 { height: 1rem; }
     .w-5 { width: 1.25rem; }
@@ -220,6 +252,7 @@ import { ApiService } from '../core/services/api.service';
 export class NavbarComponent implements OnInit {
   private authService = inject(AuthService);
   private apiService = inject(ApiService);
+  aiSupport = inject(AiSupportService);
 
   isApiConnected = signal<boolean>(false);
 

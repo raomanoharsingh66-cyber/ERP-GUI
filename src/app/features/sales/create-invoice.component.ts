@@ -6,6 +6,7 @@ import { SalesService } from '../../core/services/sales.service';
 import { ApiService } from '../../core/services/api.service';
 import { Customer, CreateSalesInvoiceRequest, CreateSalesInvoiceItemRequest } from '../../core/models/sales.models';
 import { NotificationService } from '../../core/services/notification.service';
+import { AiSupportService } from '../../core/services/ai-support.service';
 
 interface LineItemRow {
   productId: string;
@@ -57,6 +58,9 @@ interface WarehouseOption {
         </div>
 
         <div class="header-actions">
+          <button type="button" (click)="askAiAboutInvoice()" class="btn btn-secondary ai-assistant-trigger" title="Get instant AI help with this invoice">
+            <span>✨</span> Ask AI
+          </button>
           <button type="button" (click)="submitInvoice()" [disabled]="isSubmitting()" class="btn btn-primary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -467,6 +471,22 @@ interface WarehouseOption {
     .text-emerald { color: #34d399; }
     .text-amber { color: #fbbf24; }
     .text-rose { color: #f87171; }
+    .ai-assistant-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      background: rgba(99, 102, 241, 0.12);
+      color: #c084fc;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .ai-assistant-trigger:hover {
+      background: rgba(99, 102, 241, 0.25);
+      border-color: rgba(168, 85, 247, 0.8);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
   `]
 })
 export class CreateInvoiceComponent implements OnInit {
@@ -474,6 +494,7 @@ export class CreateInvoiceComponent implements OnInit {
   private api = inject(ApiService);
   private notify = inject(NotificationService);
   private router = inject(Router);
+  aiSupport = inject(AiSupportService);
 
   customers = signal<Customer[]>([]);
   warehouses = signal<WarehouseOption[]>([]);
@@ -663,8 +684,49 @@ export class CreateInvoiceComponent implements OnInit {
         this.router.navigate(['/sales/invoices']);
       },
       error: err => {
-        this.notify.error(err?.error?.message || 'Failed to issue sales invoice.');
+        const errorMsg = err?.error?.message || 'Failed to issue sales invoice.';
+        this.notify.error(errorMsg);
         this.isSubmitting.set(false);
+        // Pre-arm AI context with specific error
+        this.aiSupport.updateContext({
+          module: 'Sales',
+          page: 'Create Invoice',
+          route: '/sales/invoices/new',
+          workflowStep: 'Authorizing Invoice',
+          selectedCustomerId: this.selectedCustomerId || undefined,
+          selectedCustomerName: this.selectedCustomer()?.name || undefined,
+          selectedWarehouseId: this.selectedWarehouseId || undefined,
+          selectedWarehouseName: this.warehouses().find(w => w.id === this.selectedWarehouseId)?.name || undefined,
+          selectedProductId: this.lineItems[0]?.productId || undefined,
+          selectedProductName: this.lineItems[0]?.productName || undefined,
+          lastApiError: errorMsg
+        });
+      }
+    });
+  }
+
+  askAiAboutInvoice(): void {
+    const customer = this.selectedCustomer();
+    const warehouse = this.warehouses().find(w => w.id === this.selectedWarehouseId);
+    const firstItem = this.lineItems.length > 0 ? this.lineItems[0] : null;
+
+    this.aiSupport.openDrawer({
+      module: 'Sales',
+      page: 'Create Invoice',
+      route: '/sales/invoices/new',
+      workflowStep: 'Authorizing Invoice',
+      selectedCustomerId: this.selectedCustomerId || undefined,
+      selectedCustomerName: customer?.name || undefined,
+      selectedWarehouseId: this.selectedWarehouseId || undefined,
+      selectedWarehouseName: warehouse?.name || undefined,
+      selectedProductId: firstItem?.productId || undefined,
+      selectedProductName: firstItem?.productName || undefined,
+      formData: {
+        itemsCount: this.lineItems.length,
+        totalAmount: this.grandTotal,
+        customerSelected: !!this.selectedCustomerId,
+        warehouseSelected: !!this.selectedWarehouseId,
+        isInterstate: this.isInterstate
       }
     });
   }

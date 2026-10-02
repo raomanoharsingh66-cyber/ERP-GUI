@@ -5,6 +5,7 @@ import { RouterModule } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { HasPermissionDirective } from '../../core/directives/has-permission.directive';
+import { AiSupportService } from '../../core/services/ai-support.service';
 
 interface ProductItem {
   id: string;
@@ -36,6 +37,9 @@ interface ProductItem {
         </div>
 
         <div class="header-actions">
+          <button type="button" (click)="askAiAboutCatalog()" class="btn btn-secondary ai-assistant-trigger" title="Ask AI about catalog, stock levels, or missing products">
+            <span>✨</span> Ask AI
+          </button>
           <a routerLink="/inventory/stock" class="btn btn-secondary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
@@ -143,6 +147,9 @@ interface ProductItem {
                     </div>
                   </td>
                   <td class="text-right">
+                    <button (click)="askAiAboutProduct(item)" class="btn-icon-subtle ai-row-action" title="Diagnose SKU or Ask AI">
+                      <span>✨</span>
+                    </button>
                     <button *hasPermission="'Inventory.Delete'" (click)="deleteProduct(item)" class="btn-icon-danger" title="Delete Product">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -496,11 +503,43 @@ interface ProductItem {
       gap: 0.75rem;
       margin-top: 0.5rem;
     }
+    .ai-assistant-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      background: rgba(99, 102, 241, 0.12);
+      color: #c084fc;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .ai-assistant-trigger:hover {
+      background: rgba(99, 102, 241, 0.25);
+      border-color: rgba(168, 85, 247, 0.8);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .ai-row-action {
+      background: rgba(168, 85, 247, 0.1);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      border-radius: 6px;
+      padding: 0.25rem 0.4rem;
+      margin-right: 0.35rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.2s ease;
+    }
+    .ai-row-action:hover {
+      background: rgba(168, 85, 247, 0.25);
+      border-color: rgba(168, 85, 247, 0.6);
+      transform: scale(1.08);
+    }
   `]
 })
 export class ProductsListComponent implements OnInit {
   private api = inject(ApiService);
   private notification = inject(NotificationService);
+  aiSupport = inject(AiSupportService);
 
   products = signal<ProductItem[]>([]);
   categories = signal<any[]>([]);
@@ -722,5 +761,39 @@ export class ProductsListComponent implements OnInit {
         }
       });
     }
+  }
+
+  askAiAboutCatalog(): void {
+    this.aiSupport.openDrawer({
+      module: 'Inventory',
+      page: 'Product Catalog',
+      route: '/inventory/products',
+      workflowStep: 'Catalog Overview',
+      formData: {
+        totalSkus: this.products().length,
+        lowStockAlerts: this.lowStockCount(),
+        totalUnitsOnHand: this.totalUnitsOnHand()
+      }
+    });
+  }
+
+  askAiAboutProduct(item: ProductItem): void {
+    this.aiSupport.openDrawer({
+      module: 'Inventory',
+      page: 'Product Catalog',
+      route: '/inventory/products',
+      workflowStep: 'SKU Inspection',
+      selectedProductId: item.id,
+      selectedProductName: `${item.name} (${item.sku})`,
+      formData: {
+        sku: item.sku,
+        isActive: item.isActive,
+        isLowStock: item.isLowStock,
+        totalStockAvailable: item.totalStockAvailable,
+        minStockLevel: item.minStockLevel,
+        purchasePrice: item.purchasePrice,
+        sellingPrice: item.sellingPrice
+      }
+    }, undefined, `Diagnose status and availability for product ${item.name} (SKU: ${item.sku})`);
   }
 }
