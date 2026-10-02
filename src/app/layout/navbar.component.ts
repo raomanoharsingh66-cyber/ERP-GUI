@@ -1,13 +1,15 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import { ApiService } from '../core/services/api.service';
 import { AiSupportService } from '../core/services/ai-support.service';
+import { ModuleContextService } from '../core/services/module-context.service';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterModule],
   template: `
     <header class="navbar-header glass-panel">
       <!-- Search Input -->
@@ -20,6 +22,19 @@ import { AiSupportService } from '../core/services/ai-support.service';
 
       <!-- Right Actions -->
       <div class="navbar-actions">
+        <!-- Module Mode Switcher Pill -->
+        <div class="active-module-pill" [class.clothhub-mode]="moduleContext.isClothHub()" (click)="moduleContext.toggleModule()" title="Click to toggle between BizFlow ERP and Cloth Hub">
+          <span class="module-mode-dot"></span>
+          <span class="module-mode-text">{{ moduleContext.isClothHub() ? 'Cloth Hub Retail' : 'BizFlow ERP' }}</span>
+          <span class="module-switch-hint">⇄ Switch</span>
+        </div>
+
+        <a routerLink="/modules" class="icon-btn" title="Choose Workspace Module">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+        </a>
+
         <!-- Ask AI Header Trigger -->
         <button class="ai-header-btn" (click)="aiSupport.openDrawer()" title="Ask BizFlow AI Support & Troubleshooting">
           <span class="ai-icon">✨</span>
@@ -240,6 +255,51 @@ import { AiSupportService } from '../core/services/ai-support.service';
       transform: translateY(-1px);
       box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
     }
+    .active-module-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-size: 0.775rem;
+      font-weight: 700;
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.4);
+      color: #a5b4fc;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+    .active-module-pill:hover {
+      background: rgba(99, 102, 241, 0.3);
+      border-color: rgba(99, 102, 241, 0.7);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .active-module-pill.clothhub-mode {
+      background: rgba(236, 72, 153, 0.15);
+      border-color: rgba(236, 72, 153, 0.45);
+      color: #f472b6;
+    }
+    .active-module-pill.clothhub-mode:hover {
+      background: rgba(236, 72, 153, 0.3);
+      border-color: rgba(236, 72, 153, 0.8);
+      color: #ffffff;
+    }
+    .module-mode-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #818cf8;
+    }
+    .clothhub-mode .module-mode-dot {
+      background: #ec4899;
+    }
+    .module-switch-hint {
+      font-size: 0.65rem;
+      opacity: 0.75;
+      margin-left: 0.15rem;
+    }
     .ai-icon {
       font-size: 0.9rem;
     }
@@ -253,6 +313,7 @@ export class NavbarComponent implements OnInit {
   private authService = inject(AuthService);
   private apiService = inject(ApiService);
   aiSupport = inject(AiSupportService);
+  moduleContext = inject(ModuleContextService);
 
   isApiConnected = signal<boolean>(false);
 

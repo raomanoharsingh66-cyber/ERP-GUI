@@ -23,8 +23,29 @@ import { FinancialReportsComponent } from './features/accounting/financial-repor
 import { AuditLogsListComponent } from './features/settings/audit-logs/audit-logs-list.component';
 import { BusinessProfileComponent } from './features/settings/business/business-profile.component';
 import { SmartPurchaseAssistantComponent } from './features/ai-assistant/smart-purchase-assistant.component';
+import { ModuleSelectionComponent } from './features/modules/module-selection.component';
+import { ClothDashboardComponent } from './features/cloth-hub/dashboard/cloth-dashboard.component';
+import { ClothProductsComponent } from './features/cloth-hub/masters/cloth-products.component';
+import { ClothMastersHubComponent } from './features/cloth-hub/masters/cloth-masters-hub.component';
+import { ClothInventoryStockComponent } from './features/cloth-hub/inventory/cloth-inventory-stock.component';
+import { ClothBoxPackComponent } from './features/cloth-hub/inventory/cloth-box-pack.component';
+import { ClothStockAdjustmentComponent } from './features/cloth-hub/inventory/cloth-stock-adjustment.component';
+import { ClothSuppliersComponent } from './features/cloth-hub/purchase/cloth-suppliers.component';
+import { ClothPurchaseEntryComponent } from './features/cloth-hub/purchase/cloth-purchase-entry.component';
+import { ClothPurchaseReturnsComponent } from './features/cloth-hub/purchase/cloth-purchase-returns.component';
+import { ClothPosComponent } from './features/cloth-hub/sales/cloth-pos.component';
+import { ClothSalesInvoicesComponent } from './features/cloth-hub/sales/cloth-sales-invoices.component';
+import { ClothSalesReturnsComponent } from './features/cloth-hub/sales/cloth-sales-returns.component';
+import { ClothReportsComponent } from './features/cloth-hub/reports/cloth-reports.component';
+import { ClothCustomersComponent } from './features/cloth-hub/customers/cloth-customers.component';
+import { ClothExpensesComponent } from './features/cloth-hub/expenses/cloth-expenses.component';
+import { ClothSettingsComponent } from './features/cloth-hub/settings/cloth-settings.component';
 
 export const routes: Routes = [
+  {
+    path: 'modules',
+    component: ModuleSelectionComponent
+  },
   {
     path: 'auth/login',
     component: LoginComponent
@@ -39,8 +60,114 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        redirectTo: 'dashboard',
+        redirectTo: 'modules',
         pathMatch: 'full'
+      },
+      {
+        path: 'cloth-hub',
+        redirectTo: 'cloth-hub/dashboard',
+        pathMatch: 'full'
+      },
+      {
+        path: 'cloth-hub/dashboard',
+        component: ClothDashboardComponent
+      },
+      {
+        path: 'cloth-hub/masters/products',
+        component: ClothProductsComponent
+      },
+      {
+        path: 'cloth-hub/masters/all',
+        component: ClothMastersHubComponent
+      },
+      {
+        path: 'cloth-hub/masters/brands',
+        component: ClothMastersHubComponent
+      },
+      {
+        path: 'cloth-hub/masters/categories',
+        component: ClothMastersHubComponent
+      },
+      {
+        path: 'cloth-hub/masters/sizes',
+        component: ClothMastersHubComponent
+      },
+      {
+        path: 'cloth-hub/masters/colours',
+        component: ClothMastersHubComponent
+      },
+      {
+        path: 'cloth-hub/masters/designs',
+        component: ClothMastersHubComponent
+      },
+      {
+        path: 'cloth-hub/masters/barcodes',
+        component: ClothMastersHubComponent
+      },
+      {
+        path: 'cloth-hub/inventory/stock',
+        component: ClothInventoryStockComponent
+      },
+      {
+        path: 'cloth-hub/inventory/by-size',
+        component: ClothInventoryStockComponent
+      },
+      {
+        path: 'cloth-hub/inventory/by-colour',
+        component: ClothInventoryStockComponent
+      },
+      {
+        path: 'cloth-hub/inventory/box-pack',
+        component: ClothBoxPackComponent
+      },
+      {
+        path: 'cloth-hub/inventory/adjustments',
+        component: ClothStockAdjustmentComponent
+      },
+      {
+        path: 'cloth-hub/purchase/suppliers',
+        component: ClothSuppliersComponent
+      },
+      {
+        path: 'cloth-hub/purchase/entry',
+        component: ClothPurchaseEntryComponent
+      },
+      {
+        path: 'cloth-hub/purchase/returns',
+        component: ClothPurchaseReturnsComponent
+      },
+      {
+        path: 'cloth-hub/sales/pos',
+        component: ClothPosComponent
+      },
+      {
+        path: 'cloth-hub/sales/invoices',
+        component: ClothSalesInvoicesComponent
+      },
+      {
+        path: 'cloth-hub/sales/returns',
+        component: ClothSalesReturnsComponent
+      },
+      {
+        path: 'cloth-hub/reports',
+        redirectTo: 'cloth-hub/reports/sales',
+        pathMatch: 'full'
+      },
+      {
+        path: 'cloth-hub/reports/sales',
+        component: ClothReportsComponent
+      },
+      {
+        path: 'cloth-hub/customers',
+        component: ClothCustomersComponent
+      },
+      {
+        path: 'cloth-hub/expenses',
+        component: ClothExpensesComponent
+      },
+      {
+        path: 'cloth-hub/settings',
+        component: ClothSettingsComponent
       },
       {
         path: 'dashboard',

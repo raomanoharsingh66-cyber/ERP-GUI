@@ -203,7 +203,7 @@ export class LoginComponent {
         this.loading.set(false);
         if (res.success) {
           this.notificationService.success('Welcome Back', 'Authentication successful.');
-          this.router.navigate(['/dashboard']);
+          this.router.navigate(['/modules']);
         } else {
           this.notificationService.error('Login Failed', res.message);
         }
@@ -228,7 +228,7 @@ export class LoginComponent {
           }
         });
         this.notificationService.info('Demo Mode', 'Connected in offline demo mode.');
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/modules']);
       }
     });
   }
