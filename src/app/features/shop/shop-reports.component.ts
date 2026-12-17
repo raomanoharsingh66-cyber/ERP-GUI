@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { SalesService } from '../../core/services/sales.service';
 import { PurchasesService } from '../../core/services/purchases.service';
 import { ApiService } from '../../core/services/api.service';
+import { DashboardService } from '../../core/services/dashboard.service';
+import { NotificationService } from '../../core/services/notification.service';
 
 @Component({
   selector: 'app-shop-reports',
@@ -14,7 +16,7 @@ import { ApiService } from '../../core/services/api.service';
       <div class="shop-header">
         <div>
           <h1 class="shop-title">Shop Reports</h1>
-          <p class="shop-subtitle">Select your filters, click Search to view data, and download to Excel.</p>
+          <p class="shop-subtitle">Select your filters, click Search to view data, send WhatsApp due reminders, or download Excel.</p>
         </div>
         <button (click)="printReport()" class="btn-shop-outline">Print Page</button>
       </div>
@@ -221,6 +223,7 @@ import { ApiService } from '../../core/services/api.service';
             </div>
             <div class="filter-actions">
               <button (click)="searchPayment()" class="btn-search">🔍 Search</button>
+              <button (click)="showAllPendingCustomers()" class="btn-pending-all">🔔 All Pending Customers</button>
               <button (click)="clearPaymentFilters()" class="btn-shop-outline">Reset</button>
               @if (paySearched()) {
                 <button (click)="downloadPaymentExcel()" class="btn-excel">⬇ Download Excel</button>
@@ -229,13 +232,16 @@ import { ApiService } from '../../core/services/api.service';
           </div>
 
           @if (!paySearched()) {
-            <div class="prompt-box">Select filters above (or leave blank for all) and click <strong>Search</strong> to show Customer Payment Report data.</div>
+            <div class="prompt-box">Select filters above and click <strong>Search</strong>, or click <strong>All Pending Customers</strong> to see all due payments.</div>
           } @else {
             <div class="mini-totals">
               <span>Records: <strong>{{ filteredPayments().length }}</strong></span>
               <span>Total Bill Amount: <strong>₹{{ paymentBillTotal().toLocaleString('en-IN') }}</strong></span>
               <span>Total Paid: <strong class="text-green">₹{{ paymentPaidTotal().toLocaleString('en-IN') }}</strong></span>
               <span>Total Due: <strong class="text-rose">₹{{ paymentDueTotal().toLocaleString('en-IN') }}</strong></span>
+              @if (duePaymentsCount() > 0) {
+                <button (click)="openBulkQueue()" class="btn-wa-bulk">📲 Send WhatsApp to All Pending ({{ duePaymentsCount() }})</button>
+              }
             </div>
 
             <div class="table-wrap">
@@ -249,6 +255,7 @@ import { ApiService } from '../../core/services/api.service';
                     <th class="text-right">Paid Amount</th>
                     <th class="text-right">Due Amount</th>
                     <th>Payment Status</th>
+                    <th class="text-right">Reminder</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -267,9 +274,18 @@ import { ApiService } from '../../core/services/api.service';
                           {{ inv.balanceAmount <= 0 ? 'Payment Clear' : 'Due Payment' }}
                         </span>
                       </td>
+                      <td class="text-right">
+                        @if (inv.balanceAmount > 0) {
+                          <button (click)="sendWhatsAppReminder(inv)" class="btn-wa-mini" title="Send Due Payment Reminder on WhatsApp">
+                            📱 WhatsApp
+                          </button>
+                        } @else {
+                          <span class="text-muted">-</span>
+                        }
+                      </td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="7" class="empty-cell">No customer payment records match your filter.</td></tr>
+                    <tr><td colspan="8" class="empty-cell">No customer payment records match your filter.</td></tr>
                   }
                 </tbody>
               </table>
@@ -318,6 +334,37 @@ import { ApiService } from '../../core/services/api.service';
           </div>
         </div>
       }
+
+      <!-- Pending Reminders Queue Modal -->
+      @if (showBulkModal()) {
+        <div class="modal-backdrop" (click)="closeBulkQueue()">
+          <div class="modal-box" (click)="$event.stopPropagation()">
+            <div class="modal-head">
+              <h3>Send WhatsApp to All Pending ({{ duePaymentsList().length }})</h3>
+              <button (click)="closeBulkQueue()" class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+              <p class="queue-hint">Click <strong>Send</strong> for each customer to open WhatsApp with their bill date, products &amp; due amount pre-filled:</p>
+              <div class="queue-list">
+                @for (inv of duePaymentsList(); track inv.id) {
+                  <div class="queue-item">
+                    <div>
+                      <div class="font-semibold">{{ inv.customerName || 'Walk-in' }} ({{ inv.invoiceNumber }})</div>
+                      <div class="queue-sub">Date: {{ inv.invoiceDate | date:'dd MMM yyyy' }} &bull; Due: <strong class="text-rose">₹{{ (inv.balanceAmount || 0).toLocaleString('en-IN') }}</strong></div>
+                    </div>
+                    <button (click)="sendQueueItem(inv)" class="btn-wa-mini" [class.btn-wa-sent]="sentIds().has(inv.id)">
+                      {{ sentIds().has(inv.id) ? '✓ Sent' : '📱 Send' }}
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+            <div class="modal-foot">
+              <button (click)="closeBulkQueue()" class="btn-shop-outline">Close</button>
+            </div>
+          </div>
+        </div>
+      }
     </div>
   `,
   styles: [`
@@ -335,7 +382,7 @@ import { ApiService } from '../../core/services/api.service';
 
     .shop-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
     .filter-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; background: #f8fafc; padding: 0.9rem; border-radius: 10px; border: 1px solid #e2e8f0; }
-    .filter-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 165px; flex: 1; }
+    .filter-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 155px; flex: 1; }
     .filter-field label { font-size: 0.78rem; font-weight: 600; color: #475569; }
     .shop-input { width: 100%; padding: 0.55rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.875rem; color: #0f172a; background: #fff; outline: none; }
     .shop-input:focus { border-color: #2563eb; }
@@ -343,12 +390,19 @@ import { ApiService } from '../../core/services/api.service';
 
     .btn-search { background: #2563eb; color: #fff; padding: 0.58rem 1.15rem; border-radius: 9px; font-weight: 600; font-size: 0.875rem; border: none; cursor: pointer; white-space: nowrap; }
     .btn-search:hover { background: #1d4ed8; }
+    .btn-pending-all { background: #dc2626; color: #fff; padding: 0.58rem 1rem; border-radius: 9px; font-weight: 600; font-size: 0.875rem; border: none; cursor: pointer; white-space: nowrap; }
+    .btn-pending-all:hover { background: #b91c1c; }
     .btn-excel { background: #15803d; color: #fff; padding: 0.58rem 1rem; border-radius: 9px; font-weight: 600; font-size: 0.875rem; border: none; cursor: pointer; white-space: nowrap; }
     .btn-excel:hover { background: #166534; }
+    .btn-wa-bulk { margin-left: auto; background: #16a34a; color: #fff; padding: 0.42rem 0.9rem; border-radius: 8px; font-weight: 600; font-size: 0.82rem; border: none; cursor: pointer; }
+    .btn-wa-bulk:hover { background: #15803d; }
+    .btn-wa-mini { background: #dcfce7; color: #15803d; border: 1px solid #86efac; padding: 0.32rem 0.7rem; border-radius: 7px; font-weight: 600; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
+    .btn-wa-mini:hover { background: #bbf7d0; }
+    .btn-wa-sent { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
 
     .prompt-box { text-align: center; padding: 2.25rem 1rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; color: #475569; font-size: 0.925rem; }
 
-    .mini-totals { display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: 0.9rem; color: #334155; padding: 0.25rem; }
+    .mini-totals { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; font-size: 0.9rem; color: #334155; padding: 0.25rem; }
     .table-wrap { overflow-x: auto; }
     .shop-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
     .shop-table th { text-align: left; padding: 0.65rem 0.5rem; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
@@ -368,14 +422,31 @@ import { ApiService } from '../../core/services/api.service';
     .card-head-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
     .card-title { font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0; }
     .sub-info { margin: 0.25rem 0 0; font-size: 0.875rem; color: #475569; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1rem; }
+    .modal-box { background: #fff; border-radius: 16px; width: 100%; max-width: 560px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25); overflow: hidden; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid #e2e8f0; }
+    .modal-head h3 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+    .close-btn { background: none; border: none; font-size: 1.5rem; color: #64748b; cursor: pointer; line-height: 1; }
+    .modal-body { padding: 1rem 1.25rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; }
+    .queue-hint { margin: 0; font-size: 0.85rem; color: #475569; }
+    .queue-list { display: flex; flex-direction: column; gap: 0.55rem; }
+    .queue-item { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
+    .queue-sub { font-size: 0.8rem; color: #64748b; margin-top: 0.15rem; }
+    .modal-foot { padding: 0.85rem 1.25rem; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; background: #f8fafc; }
   `]
 })
 export class ShopReportsComponent implements OnInit {
   private salesService = inject(SalesService);
   private purchasesService = inject(PurchasesService);
   private api = inject(ApiService);
+  private dashboardService = inject(DashboardService);
+  private notify = inject(NotificationService);
 
   activeTab = signal<'purchase' | 'sales' | 'payment' | 'stock'>('purchase');
+  shopName = signal('Our Shop');
+  showBulkModal = signal(false);
+  sentIds = signal<Set<string>>(new Set());
 
   purchases = signal<any[]>([]);
   sales = signal<any[]>([]);
@@ -470,12 +541,21 @@ export class ShopReportsComponent implements OnInit {
   paymentBillTotal = computed(() => this.filteredPayments().reduce((s, i) => s + (i.totalAmount || 0), 0));
   paymentPaidTotal = computed(() => this.filteredPayments().reduce((s, i) => s + (i.paidAmount || 0), 0));
   paymentDueTotal = computed(() => this.filteredPayments().reduce((s, i) => s + (i.balanceAmount || 0), 0));
+  duePaymentsList = computed(() => this.filteredPayments().filter(i => (i.balanceAmount || 0) > 0));
+  duePaymentsCount = computed(() => this.duePaymentsList().length);
 
   stockValue = computed(() =>
     this.products().reduce((s, p) => s + (p.totalStockQuantity || 0) * (p.purchasePrice || 0), 0)
   );
 
   ngOnInit(): void {
+    this.dashboardService.getBusinessProfile().subscribe({
+      next: (res) => {
+        if (res.data?.name) this.shopName.set(res.data.name);
+      },
+      error: () => {}
+    });
+
     this.purchasesService.getBills(undefined, undefined, 1, 500).subscribe({
       next: (res) => {
         if (res.data?.items) this.purchases.set(res.data.items);
@@ -550,6 +630,18 @@ export class ShopReportsComponent implements OnInit {
     this.paySearched.set(true);
   }
 
+  showAllPendingCustomers(): void {
+    this.payFromInput = '';
+    this.payToInput = '';
+    this.payCustomerInput = '';
+    this.payStatusInput = 'due';
+    this.payFrom.set('');
+    this.payTo.set('');
+    this.payCustomerSearch.set('');
+    this.payStatus.set('due');
+    this.paySearched.set(true);
+  }
+
   clearPaymentFilters(): void {
     this.payFromInput = '';
     this.payToInput = '';
@@ -560,6 +652,65 @@ export class ShopReportsComponent implements OnInit {
     this.payCustomerSearch.set('');
     this.payStatus.set('all');
     this.paySearched.set(false);
+  }
+
+  sendWhatsAppReminder(inv: any): void {
+    if (inv.items && inv.items.length > 0) {
+      this.openWhatsAppForInvoice(inv);
+      return;
+    }
+    this.salesService.getInvoiceById(inv.id).subscribe({
+      next: (res) => this.openWhatsAppForInvoice(res.data || inv),
+      error: () => this.openWhatsAppForInvoice(inv)
+    });
+  }
+
+  private openWhatsAppForInvoice(inv: any): void {
+    const customer = this.customers().find(c => c.id === inv.customerId);
+    const rawPhone = (customer?.phone || '').replace(/\D/g, '');
+    const waPhone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+
+    const billDate = (inv.invoiceDate || '').slice(0, 10);
+    const itemsText = (inv.items || []).length > 0
+      ? (inv.items as any[]).map(it => `- ${it.productName || 'Item'} (Qty: ${it.quantity}) - ₹${(it.totalAmount ?? (it.quantity * it.unitPrice)).toLocaleString('en-IN')}`).join('\n')
+      : '- As per bill';
+
+    const message =
+      `Hello ${inv.customerName || 'Customer'},\n` +
+      `Payment Reminder from *${this.shopName()}*\n\n` +
+      `Bill No: *${inv.invoiceNumber}*\n` +
+      `Date: *${billDate}*\n` +
+      `Products:\n${itemsText}\n\n` +
+      `Total Bill: ₹${(inv.totalAmount || 0).toLocaleString('en-IN')}\n` +
+      `Paid: ₹${(inv.paidAmount || 0).toLocaleString('en-IN')}\n` +
+      `*Due Amount: ₹${(inv.balanceAmount || 0).toLocaleString('en-IN')}*\n\n` +
+      `Please clear your pending payment at your earliest convenience. Thank you!`;
+
+    if (!waPhone) {
+      this.notify.info('No Phone Saved', 'Customer phone not found—WhatsApp will open so you can select the contact.');
+    }
+
+    const url = waPhone
+      ? `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+    window.open(url, '_blank');
+  }
+
+  openBulkQueue(): void {
+    this.sentIds.set(new Set());
+    this.showBulkModal.set(true);
+  }
+
+  closeBulkQueue(): void {
+    this.showBulkModal.set(false);
+  }
+
+  sendQueueItem(inv: any): void {
+    const next = new Set(this.sentIds());
+    next.add(inv.id);
+    this.sentIds.set(next);
+    this.sendWhatsAppReminder(inv);
   }
 
   downloadPurchaseExcel(): void {
