@@ -22,8 +22,14 @@ import { SalesService } from '../../core/services/sales.service';
         </div>
       </div>
 
-      <!-- 4 Big Summary Cards -->
+      <!-- Summary Cards -->
       <div class="summary-grid">
+        <div class="summary-card card-teal">
+          <span class="card-label">Today's Sales</span>
+          <span class="card-value">₹{{ todaySales().toLocaleString('en-IN') }}</span>
+          <span class="card-hint">{{ todayBillsCount() }} bills today</span>
+        </div>
+
         <div class="summary-card card-blue">
           <span class="card-label">Total Sales</span>
           <span class="card-value">₹{{ totalSales().toLocaleString('en-IN') }}</span>
@@ -169,6 +175,7 @@ import { SalesService } from '../../core/services/sales.service';
     .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
     .summary-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); border-left: 4px solid #2563eb; }
     .card-blue { border-left-color: #2563eb; }
+    .card-teal { border-left-color: #0d9488; }
     .card-green { border-left-color: #10b981; }
     .card-amber { border-left-color: #f59e0b; }
     .card-rose { border-left-color: #ef4444; }
@@ -212,6 +219,8 @@ export class ShopDashboardComponent implements OnInit {
   private api = inject(ApiService);
   private salesService = inject(SalesService);
 
+  todaySales = signal(0);
+  todayBillsCount = signal(0);
   totalSales = signal(0);
   totalInvoicesCount = signal(0);
   pendingDues = signal(0);
@@ -236,10 +245,15 @@ export class ShopDashboardComponent implements OnInit {
       error: () => {}
     });
 
-    this.salesService.getInvoices(undefined, undefined, 1, 5).subscribe({
+    this.salesService.getInvoices(undefined, undefined, 1, 200).subscribe({
       next: (res) => {
         if (res.success && res.data?.items) {
-          this.recentBills.set(res.data.items);
+          const items = res.data.items;
+          this.recentBills.set(items.slice(0, 5));
+          const today = new Date().toLocaleDateString('en-CA');
+          const todays = items.filter((inv: any) => (inv.invoiceDate || '').slice(0, 10) === today);
+          this.todayBillsCount.set(todays.length);
+          this.todaySales.set(todays.reduce((sum: number, inv: any) => sum + (inv.totalAmount || 0), 0));
         }
       },
       error: () => {}
