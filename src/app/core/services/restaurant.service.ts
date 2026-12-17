@@ -34,6 +34,16 @@ export interface RestaurantOrder {
   totalAmount: number;
 }
 
+const DEFAULT_CATEGORIES: string[] = [
+  'Starters',
+  'Main Course',
+  'Breads',
+  'Rice & Biryani',
+  'Snacks & Fast Food',
+  'Drinks',
+  'Desserts'
+];
+
 const DEFAULT_MENU: MenuItem[] = [
   { id: 'm1', name: 'Paneer Tikka', category: 'Starters', price: 240, isVeg: true, isAvailable: true },
   { id: 'm2', name: 'Veg Manchurian', category: 'Starters', price: 190, isVeg: true, isAvailable: true },
@@ -52,16 +62,49 @@ const DEFAULT_MENU: MenuItem[] = [
 @Injectable({ providedIn: 'root' })
 export class RestaurantService {
   private readonly MENU_KEY = 'rest_menu_items';
+  private readonly CATS_KEY = 'rest_categories';
   private readonly ORDERS_KEY = 'rest_orders';
   private readonly TABLE_COUNT = 10;
 
   menu = signal<MenuItem[]>(this.loadMenu());
+  categories = signal<string[]>(this.loadCategories());
   orders = signal<RestaurantOrder[]>(this.loadOrders());
 
   tableNumbers = Array.from({ length: this.TABLE_COUNT }, (_, i) => i + 1);
 
   openOrders = computed(() => this.orders().filter(o => o.status === 'open'));
   paidOrders = computed(() => this.orders().filter(o => o.status === 'paid'));
+
+  private loadCategories(): string[] {
+    try {
+      const raw = localStorage.getItem(this.CATS_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    localStorage.setItem(this.CATS_KEY, JSON.stringify(DEFAULT_CATEGORIES));
+    return DEFAULT_CATEGORIES;
+  }
+
+  private saveCategories(list: string[]): void {
+    this.categories.set(list);
+    localStorage.setItem(this.CATS_KEY, JSON.stringify(list));
+  }
+
+  addCategory(name: string): void {
+    const clean = name.trim();
+    if (!clean || this.categories().includes(clean)) return;
+    this.saveCategories([...this.categories(), clean]);
+  }
+
+  renameCategory(oldName: string, newName: string): void {
+    const clean = newName.trim();
+    if (!clean) return;
+    this.saveCategories(this.categories().map(c => (c === oldName ? clean : c)));
+    this.saveMenu(this.menu().map(m => (m.category === oldName ? { ...m, category: clean } : m)));
+  }
+
+  deleteCategory(name: string): void {
+    this.saveCategories(this.categories().filter(c => c !== name));
+  }
 
   private loadMenu(): MenuItem[] {
     try {

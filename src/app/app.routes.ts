@@ -53,6 +53,7 @@ import { RestaurantPosComponent } from './features/restaurant/restaurant-pos.com
 import { RestaurantKitchenComponent } from './features/restaurant/restaurant-kitchen.component';
 import { RestaurantMenuComponent } from './features/restaurant/restaurant-menu.component';
 import { RestaurantReportsComponent } from './features/restaurant/restaurant-reports.component';
+import { RestaurantBillMakerComponent } from './features/restaurant/restaurant-bill-maker.component';
 
 export const routes: Routes = [
   {
@@ -137,6 +138,10 @@ export const routes: Routes = [
       {
         path: 'restaurant/reports',
         component: RestaurantReportsComponent
+      },
+      {
+        path: 'restaurant/bill-maker',
+        component: RestaurantBillMakerComponent
       },
       {
         path: 'cloth-hub',
