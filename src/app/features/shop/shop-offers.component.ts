@@ -21,7 +21,7 @@ interface ShopOffer {
     <div class="shop-page">
       <div class="shop-header">
         <div>
-          <h1 class="shop-title">Shop Offers &amp; WhatsApp</h1>
+          <h1 class="shop-title">Offers</h1>
           <p class="shop-subtitle">Create an offer from your side and send it to all your customers on WhatsApp.</p>
         </div>
       </div>
