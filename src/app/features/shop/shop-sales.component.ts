@@ -609,12 +609,13 @@ export class ShopSalesComponent implements OnInit {
   }
 
   printReceipt(bill: PrintableBill): void {
-    const rowsHtml = bill.items.map(it => `
+    const rowsHtml = bill.items.map((it, idx) => `
       <tr>
+        <td style="text-align:center">${idx + 1}</td>
         <td>${this.escapeHtml(it.name)}</td>
         <td style="text-align:right">${it.qty}</td>
-        <td style="text-align:right">₹${it.price}</td>
-        <td style="text-align:right">₹${it.total.toLocaleString('en-IN')}</td>
+        <td style="text-align:right">₹${it.price.toLocaleString('en-IN')}</td>
+        <td style="text-align:right"><b>₹${it.total.toLocaleString('en-IN')}</b></td>
       </tr>
     `).join('');
 
@@ -624,36 +625,80 @@ export class ShopSalesComponent implements OnInit {
       <head>
         <title>Bill ${this.escapeHtml(bill.billNo)}</title>
         <style>
-          body { font-family: Arial, sans-serif; margin: 20px; color: #111; max-width: 380px; }
-          h2 { text-align: center; margin: 0 0 4px; font-size: 18px; }
-          .sub { text-align: center; font-size: 12px; color: #555; margin-bottom: 12px; }
-          .meta { display: flex; justify-content: space-between; font-size: 12px; margin: 4px 0; }
-          table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; border-top: 1px dashed #333; border-bottom: 1px dashed #333; }
-          th { text-align: left; padding: 6px 2px; border-bottom: 1px solid #ccc; }
-          td { padding: 5px 2px; }
-          .totals { font-size: 13px; margin-top: 8px; }
-          .row { display: flex; justify-content: space-between; margin: 3px 0; }
-          .grand { font-size: 15px; font-weight: bold; }
-          .thanks { text-align: center; margin-top: 16px; font-size: 12px; color: #444; }
+          @page { size: A4 portrait; margin: 14mm; }
+          * { box-sizing: border-box; }
+          body { font-family: Arial, sans-serif; margin: 0; padding: 20px; color: #0f172a; width: 100%; }
+          .invoice-box { border: 1px solid #cbd5e1; padding: 24px; border-radius: 6px; }
+          .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 14px; margin-bottom: 16px; }
+          .shop-name { font-size: 22px; font-weight: 800; margin: 0 0 4px; }
+          .shop-addr { font-size: 13px; color: #475569; margin: 0; }
+          .inv-label { font-size: 20px; font-weight: 800; color: #1d4ed8; text-align: right; }
+          .meta-grid { display: flex; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 16px; margin-bottom: 18px; font-size: 13px; }
+          .meta-col { display: flex; flex-direction: column; gap: 5px; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; }
+          th { background: #f1f5f9; color: #0f172a; text-align: left; padding: 10px 8px; border: 1px solid #cbd5e1; font-weight: 700; }
+          td { padding: 9px 8px; border: 1px solid #e2e8f0; }
+          .bottom-row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 16px; }
+          .notes { font-size: 12px; color: #475569; max-width: 55%; }
+          .totals { width: 280px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 16px; font-size: 14px; }
+          .t-row { display: flex; justify-content: space-between; padding: 4px 0; }
+          .t-row.grand { font-size: 17px; font-weight: 800; border-top: 1px solid #cbd5e1; margin-top: 6px; padding-top: 8px; }
+          .t-row.due { color: #dc2626; font-weight: 700; }
+          .footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 48px; padding-top: 14px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #475569; }
+          .sig-line { border-top: 1px solid #0f172a; width: 180px; text-align: center; padding-top: 6px; color: #0f172a; font-weight: 600; }
         </style>
       </head>
       <body>
-        <h2>${this.escapeHtml(this.shopName())}</h2>
-        ${this.shopAddress() ? `<div class="sub">${this.escapeHtml(this.shopAddress())}</div>` : ''}
-        <div class="meta"><span><b>Bill No:</b> ${this.escapeHtml(bill.billNo)}</span><span><b>Date:</b> ${this.escapeHtml(bill.date)}</span></div>
-        <div class="meta"><span><b>Customer:</b> ${this.escapeHtml(bill.customerName)}</span><span><b>Status:</b> ${this.escapeHtml(bill.paymentStatus)}</span></div>
-        <table>
-          <thead>
-            <tr><th>Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amt</th></tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-        <div class="totals">
-          <div class="row grand"><span>Total Amount</span><span>₹${bill.totalAmount.toLocaleString('en-IN')}</span></div>
-          <div class="row"><span>Paid</span><span>₹${bill.paidAmount.toLocaleString('en-IN')}</span></div>
-          ${bill.balanceAmount > 0 ? `<div class="row"><span>Due Balance</span><span>₹${bill.balanceAmount.toLocaleString('en-IN')}</span></div>` : ''}
+        <div class="invoice-box">
+          <div class="header">
+            <div>
+              <h1 class="shop-name">${this.escapeHtml(this.shopName())}</h1>
+              ${this.shopAddress() ? `<p class="shop-addr">${this.escapeHtml(this.shopAddress())}</p>` : ''}
+            </div>
+            <div class="inv-label">SALES BILL</div>
+          </div>
+
+          <div class="meta-grid">
+            <div class="meta-col">
+              <div><b>Customer:</b> ${this.escapeHtml(bill.customerName)}</div>
+              ${bill.customerPhone ? `<div><b>Phone:</b> ${this.escapeHtml(bill.customerPhone)}</div>` : ''}
+            </div>
+            <div class="meta-col" style="text-align:right">
+              <div><b>Bill No:</b> ${this.escapeHtml(bill.billNo)}</div>
+              <div><b>Date:</b> ${this.escapeHtml(bill.date)}</div>
+              <div><b>Status:</b> ${this.escapeHtml(bill.paymentStatus)}</div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="width:45px;text-align:center">Sr.</th>
+                <th>Item Name</th>
+                <th style="width:80px;text-align:right">Qty</th>
+                <th style="width:110px;text-align:right">Rate</th>
+                <th style="width:120px;text-align:right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+
+          <div class="bottom-row">
+            <div class="notes">
+              ${bill.notes ? `<b>Note:</b> ${this.escapeHtml(bill.notes)}` : ''}
+            </div>
+            <div class="totals">
+              <div class="t-row grand"><span>Total Amount</span><span>₹${bill.totalAmount.toLocaleString('en-IN')}</span></div>
+              <div class="t-row"><span>Paid Amount</span><span>₹${bill.paidAmount.toLocaleString('en-IN')}</span></div>
+              ${bill.balanceAmount > 0 ? `<div class="t-row due"><span>Due Balance</span><span>₹${bill.balanceAmount.toLocaleString('en-IN')}</span></div>` : ''}
+            </div>
+          </div>
+
+          <div class="footer">
+            <div>Thank you for shopping with us!</div>
+            <div class="sig-line">Authorized Signature</div>
+          </div>
         </div>
-        <div class="thanks">Thank you for shopping with us!</div>
       </body>
       </html>
     `;

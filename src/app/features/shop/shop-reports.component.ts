@@ -14,7 +14,7 @@ import { ApiService } from '../../core/services/api.service';
       <div class="shop-header">
         <div>
           <h1 class="shop-title">Shop Reports</h1>
-          <p class="shop-subtitle">Filter by date, supplier, or customer and download any report to Excel.</p>
+          <p class="shop-subtitle">Select your filters, click Search to view data, and download to Excel.</p>
         </div>
         <button (click)="printReport()" class="btn-shop-outline">Print Page</button>
       </div>
@@ -41,15 +41,15 @@ import { ApiService } from '../../core/services/api.service';
           <div class="filter-row">
             <div class="filter-field">
               <label>From Date</label>
-              <input type="date" [ngModel]="purFrom()" (ngModelChange)="purFrom.set($event)" class="shop-input" />
+              <input type="date" [(ngModel)]="purFromInput" class="shop-input" />
             </div>
             <div class="filter-field">
               <label>To Date</label>
-              <input type="date" [ngModel]="purTo()" (ngModelChange)="purTo.set($event)" class="shop-input" />
+              <input type="date" [(ngModel)]="purToInput" class="shop-input" />
             </div>
             <div class="filter-field">
               <label>Supplier</label>
-              <select [ngModel]="purSupplierId()" (ngModelChange)="purSupplierId.set($event)" class="shop-input">
+              <select [(ngModel)]="purSupplierInput" class="shop-input">
                 <option value="">All Suppliers</option>
                 @for (s of suppliers(); track s.id) {
                   <option [value]="s.id">{{ s.name }}</option>
@@ -57,50 +57,57 @@ import { ApiService } from '../../core/services/api.service';
               </select>
             </div>
             <div class="filter-actions">
+              <button (click)="searchPurchase()" class="btn-search">🔍 Search</button>
               <button (click)="clearPurchaseFilters()" class="btn-shop-outline">Reset</button>
-              <button (click)="downloadPurchaseExcel()" class="btn-excel">⬇ Download Excel</button>
+              @if (purSearched()) {
+                <button (click)="downloadPurchaseExcel()" class="btn-excel">⬇ Download Excel</button>
+              }
             </div>
           </div>
 
-          <div class="mini-totals">
-            <span>Bills: <strong>{{ filteredPurchases().length }}</strong></span>
-            <span>Total Purchase: <strong>₹{{ purchaseTotal().toLocaleString('en-IN') }}</strong></span>
-            <span>Paid: <strong class="text-green">₹{{ purchasePaid().toLocaleString('en-IN') }}</strong></span>
-            <span>Due: <strong class="text-rose">₹{{ purchaseDue().toLocaleString('en-IN') }}</strong></span>
-          </div>
+          @if (!purSearched()) {
+            <div class="prompt-box">Select filters above (or leave blank for all) and click <strong>Search</strong> to show Purchase Report data.</div>
+          } @else {
+            <div class="mini-totals">
+              <span>Bills: <strong>{{ filteredPurchases().length }}</strong></span>
+              <span>Total Purchase: <strong>₹{{ purchaseTotal().toLocaleString('en-IN') }}</strong></span>
+              <span>Paid: <strong class="text-green">₹{{ purchasePaid().toLocaleString('en-IN') }}</strong></span>
+              <span>Due: <strong class="text-rose">₹{{ purchaseDue().toLocaleString('en-IN') }}</strong></span>
+            </div>
 
-          <div class="table-wrap">
-            <table class="shop-table">
-              <thead>
-                <tr>
-                  <th>Bill No</th>
-                  <th>Date</th>
-                  <th>Supplier</th>
-                  <th>Supplier Bill No</th>
-                  <th class="text-right">Total</th>
-                  <th class="text-right">Paid</th>
-                  <th class="text-right">Due</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (b of filteredPurchases(); track b.id) {
+            <div class="table-wrap">
+              <table class="shop-table">
+                <thead>
                   <tr>
-                    <td class="font-semibold">{{ b.billNumber }}</td>
-                    <td>{{ b.billDate | date:'dd MMM yyyy' }}</td>
-                    <td>{{ b.supplierName }}</td>
-                    <td class="text-muted">{{ b.vendorInvoiceNumber || '-' }}</td>
-                    <td class="text-right font-semibold">₹{{ (b.totalAmount || 0).toLocaleString('en-IN') }}</td>
-                    <td class="text-right text-green">₹{{ (b.paidAmount || 0).toLocaleString('en-IN') }}</td>
-                    <td class="text-right" [class.text-rose]="b.balanceAmount > 0">
-                      ₹{{ (b.balanceAmount || 0).toLocaleString('en-IN') }}
-                    </td>
+                    <th>Bill No</th>
+                    <th>Date</th>
+                    <th>Supplier</th>
+                    <th>Supplier Bill No</th>
+                    <th class="text-right">Total</th>
+                    <th class="text-right">Paid</th>
+                    <th class="text-right">Due</th>
                   </tr>
-                } @empty {
-                  <tr><td colspan="7" class="empty-cell">No purchase bills match your filter.</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  @for (b of filteredPurchases(); track b.id) {
+                    <tr>
+                      <td class="font-semibold">{{ b.billNumber }}</td>
+                      <td>{{ b.billDate | date:'dd MMM yyyy' }}</td>
+                      <td>{{ b.supplierName }}</td>
+                      <td class="text-muted">{{ b.vendorInvoiceNumber || '-' }}</td>
+                      <td class="text-right font-semibold">₹{{ (b.totalAmount || 0).toLocaleString('en-IN') }}</td>
+                      <td class="text-right text-green">₹{{ (b.paidAmount || 0).toLocaleString('en-IN') }}</td>
+                      <td class="text-right" [class.text-rose]="b.balanceAmount > 0">
+                        ₹{{ (b.balanceAmount || 0).toLocaleString('en-IN') }}
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="7" class="empty-cell">No purchase bills match your filter.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
         </div>
       }
 
@@ -110,15 +117,15 @@ import { ApiService } from '../../core/services/api.service';
           <div class="filter-row">
             <div class="filter-field">
               <label>From Date</label>
-              <input type="date" [ngModel]="salFrom()" (ngModelChange)="salFrom.set($event)" class="shop-input" />
+              <input type="date" [(ngModel)]="salFromInput" class="shop-input" />
             </div>
             <div class="filter-field">
               <label>To Date</label>
-              <input type="date" [ngModel]="salTo()" (ngModelChange)="salTo.set($event)" class="shop-input" />
+              <input type="date" [(ngModel)]="salToInput" class="shop-input" />
             </div>
             <div class="filter-field">
               <label>Customer</label>
-              <select [ngModel]="salCustomerId()" (ngModelChange)="salCustomerId.set($event)" class="shop-input">
+              <select [(ngModel)]="salCustomerInput" class="shop-input">
                 <option value="">All Customers</option>
                 @for (c of customers(); track c.id) {
                   <option [value]="c.id">{{ c.name }}</option>
@@ -126,54 +133,61 @@ import { ApiService } from '../../core/services/api.service';
               </select>
             </div>
             <div class="filter-actions">
+              <button (click)="searchSales()" class="btn-search">🔍 Search</button>
               <button (click)="clearSalesFilters()" class="btn-shop-outline">Reset</button>
-              <button (click)="downloadSalesExcel()" class="btn-excel">⬇ Download Excel</button>
+              @if (salSearched()) {
+                <button (click)="downloadSalesExcel()" class="btn-excel">⬇ Download Excel</button>
+              }
             </div>
           </div>
 
-          <div class="mini-totals">
-            <span>Bills: <strong>{{ filteredSales().length }}</strong></span>
-            <span>Total Sales: <strong>₹{{ salesTotal().toLocaleString('en-IN') }}</strong></span>
-            <span>Received: <strong class="text-green">₹{{ salesPaid().toLocaleString('en-IN') }}</strong></span>
-            <span>Due: <strong class="text-rose">₹{{ salesDue().toLocaleString('en-IN') }}</strong></span>
-          </div>
+          @if (!salSearched()) {
+            <div class="prompt-box">Select filters above (or leave blank for all) and click <strong>Search</strong> to show Sales Report data.</div>
+          } @else {
+            <div class="mini-totals">
+              <span>Bills: <strong>{{ filteredSales().length }}</strong></span>
+              <span>Total Sales: <strong>₹{{ salesTotal().toLocaleString('en-IN') }}</strong></span>
+              <span>Received: <strong class="text-green">₹{{ salesPaid().toLocaleString('en-IN') }}</strong></span>
+              <span>Due: <strong class="text-rose">₹{{ salesDue().toLocaleString('en-IN') }}</strong></span>
+            </div>
 
-          <div class="table-wrap">
-            <table class="shop-table">
-              <thead>
-                <tr>
-                  <th>Bill No</th>
-                  <th>Date</th>
-                  <th>Customer</th>
-                  <th class="text-right">Total</th>
-                  <th class="text-right">Paid</th>
-                  <th class="text-right">Due</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (inv of filteredSales(); track inv.id) {
+            <div class="table-wrap">
+              <table class="shop-table">
+                <thead>
                   <tr>
-                    <td class="font-semibold">{{ inv.invoiceNumber }}</td>
-                    <td>{{ inv.invoiceDate | date:'dd MMM yyyy' }}</td>
-                    <td>{{ inv.customerName || 'Walk-in' }}</td>
-                    <td class="text-right font-semibold">₹{{ (inv.totalAmount || 0).toLocaleString('en-IN') }}</td>
-                    <td class="text-right text-green">₹{{ (inv.paidAmount || 0).toLocaleString('en-IN') }}</td>
-                    <td class="text-right" [class.text-rose]="inv.balanceAmount > 0">
-                      ₹{{ (inv.balanceAmount || 0).toLocaleString('en-IN') }}
-                    </td>
-                    <td>
-                      <span class="status-pill" [class.pill-paid]="inv.balanceAmount <= 0" [class.pill-due]="inv.balanceAmount > 0">
-                        {{ inv.balanceAmount <= 0 ? 'Clear' : 'Due' }}
-                      </span>
-                    </td>
+                    <th>Bill No</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th class="text-right">Total</th>
+                    <th class="text-right">Paid</th>
+                    <th class="text-right">Due</th>
+                    <th>Status</th>
                   </tr>
-                } @empty {
-                  <tr><td colspan="7" class="empty-cell">No sales bills match your filter.</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  @for (inv of filteredSales(); track inv.id) {
+                    <tr>
+                      <td class="font-semibold">{{ inv.invoiceNumber }}</td>
+                      <td>{{ inv.invoiceDate | date:'dd MMM yyyy' }}</td>
+                      <td>{{ inv.customerName || 'Walk-in' }}</td>
+                      <td class="text-right font-semibold">₹{{ (inv.totalAmount || 0).toLocaleString('en-IN') }}</td>
+                      <td class="text-right text-green">₹{{ (inv.paidAmount || 0).toLocaleString('en-IN') }}</td>
+                      <td class="text-right" [class.text-rose]="inv.balanceAmount > 0">
+                        ₹{{ (inv.balanceAmount || 0).toLocaleString('en-IN') }}
+                      </td>
+                      <td>
+                        <span class="status-pill" [class.pill-paid]="inv.balanceAmount <= 0" [class.pill-due]="inv.balanceAmount > 0">
+                          {{ inv.balanceAmount <= 0 ? 'Clear' : 'Due' }}
+                        </span>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="7" class="empty-cell">No sales bills match your filter.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
         </div>
       }
 
@@ -183,78 +197,84 @@ import { ApiService } from '../../core/services/api.service';
           <div class="filter-row">
             <div class="filter-field">
               <label>From Date</label>
-              <input type="date" [ngModel]="payFrom()" (ngModelChange)="payFrom.set($event)" class="shop-input" />
+              <input type="date" [(ngModel)]="payFromInput" class="shop-input" />
             </div>
             <div class="filter-field">
               <label>To Date</label>
-              <input type="date" [ngModel]="payTo()" (ngModelChange)="payTo.set($event)" class="shop-input" />
+              <input type="date" [(ngModel)]="payToInput" class="shop-input" />
             </div>
             <div class="filter-field">
               <label>Customer Name Search</label>
               <input
                 type="text"
-                [ngModel]="payCustomerSearch()"
-                (ngModelChange)="payCustomerSearch.set($event)"
+                [(ngModel)]="payCustomerInput"
                 placeholder="Type customer name..."
                 class="shop-input" />
             </div>
             <div class="filter-field">
               <label>Payment Status</label>
-              <select [ngModel]="payStatus()" (ngModelChange)="payStatus.set($event)" class="shop-input">
+              <select [(ngModel)]="payStatusInput" class="shop-input">
                 <option value="all">All (Clear + Due)</option>
                 <option value="clear">Payment Clear</option>
                 <option value="due">Due Payment</option>
               </select>
             </div>
             <div class="filter-actions">
+              <button (click)="searchPayment()" class="btn-search">🔍 Search</button>
               <button (click)="clearPaymentFilters()" class="btn-shop-outline">Reset</button>
-              <button (click)="downloadPaymentExcel()" class="btn-excel">⬇ Download Excel</button>
+              @if (paySearched()) {
+                <button (click)="downloadPaymentExcel()" class="btn-excel">⬇ Download Excel</button>
+              }
             </div>
           </div>
 
-          <div class="mini-totals">
-            <span>Records: <strong>{{ filteredPayments().length }}</strong></span>
-            <span>Total Bill Amount: <strong>₹{{ paymentBillTotal().toLocaleString('en-IN') }}</strong></span>
-            <span>Total Paid: <strong class="text-green">₹{{ paymentPaidTotal().toLocaleString('en-IN') }}</strong></span>
-            <span>Total Due: <strong class="text-rose">₹{{ paymentDueTotal().toLocaleString('en-IN') }}</strong></span>
-          </div>
+          @if (!paySearched()) {
+            <div class="prompt-box">Select filters above (or leave blank for all) and click <strong>Search</strong> to show Customer Payment Report data.</div>
+          } @else {
+            <div class="mini-totals">
+              <span>Records: <strong>{{ filteredPayments().length }}</strong></span>
+              <span>Total Bill Amount: <strong>₹{{ paymentBillTotal().toLocaleString('en-IN') }}</strong></span>
+              <span>Total Paid: <strong class="text-green">₹{{ paymentPaidTotal().toLocaleString('en-IN') }}</strong></span>
+              <span>Total Due: <strong class="text-rose">₹{{ paymentDueTotal().toLocaleString('en-IN') }}</strong></span>
+            </div>
 
-          <div class="table-wrap">
-            <table class="shop-table">
-              <thead>
-                <tr>
-                  <th>Bill No</th>
-                  <th>Date</th>
-                  <th>Customer Name</th>
-                  <th class="text-right">Bill Amount</th>
-                  <th class="text-right">Paid Amount</th>
-                  <th class="text-right">Due Amount</th>
-                  <th>Payment Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (inv of filteredPayments(); track inv.id) {
+            <div class="table-wrap">
+              <table class="shop-table">
+                <thead>
                   <tr>
-                    <td class="font-semibold">{{ inv.invoiceNumber }}</td>
-                    <td>{{ inv.invoiceDate | date:'dd MMM yyyy' }}</td>
-                    <td class="font-medium">{{ inv.customerName || 'Walk-in' }}</td>
-                    <td class="text-right">₹{{ (inv.totalAmount || 0).toLocaleString('en-IN') }}</td>
-                    <td class="text-right text-green font-semibold">₹{{ (inv.paidAmount || 0).toLocaleString('en-IN') }}</td>
-                    <td class="text-right font-semibold" [class.text-rose]="inv.balanceAmount > 0">
-                      ₹{{ (inv.balanceAmount || 0).toLocaleString('en-IN') }}
-                    </td>
-                    <td>
-                      <span class="status-pill" [class.pill-paid]="inv.balanceAmount <= 0" [class.pill-due]="inv.balanceAmount > 0">
-                        {{ inv.balanceAmount <= 0 ? 'Payment Clear' : 'Due Payment' }}
-                      </span>
-                    </td>
+                    <th>Bill No</th>
+                    <th>Date</th>
+                    <th>Customer Name</th>
+                    <th class="text-right">Bill Amount</th>
+                    <th class="text-right">Paid Amount</th>
+                    <th class="text-right">Due Amount</th>
+                    <th>Payment Status</th>
                   </tr>
-                } @empty {
-                  <tr><td colspan="7" class="empty-cell">No customer payment records match your filter.</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  @for (inv of filteredPayments(); track inv.id) {
+                    <tr>
+                      <td class="font-semibold">{{ inv.invoiceNumber }}</td>
+                      <td>{{ inv.invoiceDate | date:'dd MMM yyyy' }}</td>
+                      <td class="font-medium">{{ inv.customerName || 'Walk-in' }}</td>
+                      <td class="text-right">₹{{ (inv.totalAmount || 0).toLocaleString('en-IN') }}</td>
+                      <td class="text-right text-green font-semibold">₹{{ (inv.paidAmount || 0).toLocaleString('en-IN') }}</td>
+                      <td class="text-right font-semibold" [class.text-rose]="inv.balanceAmount > 0">
+                        ₹{{ (inv.balanceAmount || 0).toLocaleString('en-IN') }}
+                      </td>
+                      <td>
+                        <span class="status-pill" [class.pill-paid]="inv.balanceAmount <= 0" [class.pill-due]="inv.balanceAmount > 0">
+                          {{ inv.balanceAmount <= 0 ? 'Payment Clear' : 'Due Payment' }}
+                        </span>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="7" class="empty-cell">No customer payment records match your filter.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
         </div>
       }
 
@@ -319,12 +339,16 @@ import { ApiService } from '../../core/services/api.service';
     .filter-field label { font-size: 0.78rem; font-weight: 600; color: #475569; }
     .shop-input { width: 100%; padding: 0.55rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.875rem; color: #0f172a; background: #fff; outline: none; }
     .shop-input:focus { border-color: #2563eb; }
-    .filter-actions { display: flex; gap: 0.5rem; align-items: center; }
+    .filter-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 
+    .btn-search { background: #2563eb; color: #fff; padding: 0.58rem 1.15rem; border-radius: 9px; font-weight: 600; font-size: 0.875rem; border: none; cursor: pointer; white-space: nowrap; }
+    .btn-search:hover { background: #1d4ed8; }
     .btn-excel { background: #15803d; color: #fff; padding: 0.58rem 1rem; border-radius: 9px; font-weight: 600; font-size: 0.875rem; border: none; cursor: pointer; white-space: nowrap; }
     .btn-excel:hover { background: #166534; }
 
-    .mini-totals { display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: 0.9rem; color: #334155; padding: 0.25rem 0.25rem; }
+    .prompt-box { text-align: center; padding: 2.25rem 1rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; color: #475569; font-size: 0.925rem; }
+
+    .mini-totals { display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: 0.9rem; color: #334155; padding: 0.25rem; }
     .table-wrap { overflow-x: auto; }
     .shop-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
     .shop-table th { text-align: left; padding: 0.65rem 0.5rem; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
@@ -359,23 +383,37 @@ export class ShopReportsComponent implements OnInit {
   customers = signal<any[]>([]);
   products = signal<any[]>([]);
 
-  // Purchase filters
+  // Purchase filter inputs & applied state
+  purFromInput = '';
+  purToInput = '';
+  purSupplierInput = '';
+  purSearched = signal(false);
   purFrom = signal('');
   purTo = signal('');
   purSupplierId = signal('');
 
-  // Sales filters
+  // Sales filter inputs & applied state
+  salFromInput = '';
+  salToInput = '';
+  salCustomerInput = '';
+  salSearched = signal(false);
   salFrom = signal('');
   salTo = signal('');
   salCustomerId = signal('');
 
-  // Customer Payment filters
+  // Customer Payment filter inputs & applied state
+  payFromInput = '';
+  payToInput = '';
+  payCustomerInput = '';
+  payStatusInput: 'all' | 'clear' | 'due' = 'all';
+  paySearched = signal(false);
   payFrom = signal('');
   payTo = signal('');
   payCustomerSearch = signal('');
   payStatus = signal<'all' | 'clear' | 'due'>('all');
 
   filteredPurchases = computed(() => {
+    if (!this.purSearched()) return [];
     const from = this.purFrom();
     const to = this.purTo();
     const sup = this.purSupplierId();
@@ -393,6 +431,7 @@ export class ShopReportsComponent implements OnInit {
   purchaseDue = computed(() => this.filteredPurchases().reduce((s, b) => s + (b.balanceAmount || 0), 0));
 
   filteredSales = computed(() => {
+    if (!this.salSearched()) return [];
     const from = this.salFrom();
     const to = this.salTo();
     const cust = this.salCustomerId();
@@ -410,6 +449,7 @@ export class ShopReportsComponent implements OnInit {
   salesDue = computed(() => this.filteredSales().reduce((s, i) => s + (i.balanceAmount || 0), 0));
 
   filteredPayments = computed(() => {
+    if (!this.paySearched()) return [];
     const from = this.payFrom();
     const to = this.payTo();
     const q = this.payCustomerSearch().trim().toLowerCase();
@@ -468,23 +508,58 @@ export class ShopReportsComponent implements OnInit {
     });
   }
 
+  searchPurchase(): void {
+    this.purFrom.set(this.purFromInput);
+    this.purTo.set(this.purToInput);
+    this.purSupplierId.set(this.purSupplierInput);
+    this.purSearched.set(true);
+  }
+
   clearPurchaseFilters(): void {
+    this.purFromInput = '';
+    this.purToInput = '';
+    this.purSupplierInput = '';
     this.purFrom.set('');
     this.purTo.set('');
     this.purSupplierId.set('');
+    this.purSearched.set(false);
+  }
+
+  searchSales(): void {
+    this.salFrom.set(this.salFromInput);
+    this.salTo.set(this.salToInput);
+    this.salCustomerId.set(this.salCustomerInput);
+    this.salSearched.set(true);
   }
 
   clearSalesFilters(): void {
+    this.salFromInput = '';
+    this.salToInput = '';
+    this.salCustomerInput = '';
     this.salFrom.set('');
     this.salTo.set('');
     this.salCustomerId.set('');
+    this.salSearched.set(false);
+  }
+
+  searchPayment(): void {
+    this.payFrom.set(this.payFromInput);
+    this.payTo.set(this.payToInput);
+    this.payCustomerSearch.set(this.payCustomerInput);
+    this.payStatus.set(this.payStatusInput);
+    this.paySearched.set(true);
   }
 
   clearPaymentFilters(): void {
+    this.payFromInput = '';
+    this.payToInput = '';
+    this.payCustomerInput = '';
+    this.payStatusInput = 'all';
     this.payFrom.set('');
     this.payTo.set('');
     this.payCustomerSearch.set('');
     this.payStatus.set('all');
+    this.paySearched.set(false);
   }
 
   downloadPurchaseExcel(): void {
