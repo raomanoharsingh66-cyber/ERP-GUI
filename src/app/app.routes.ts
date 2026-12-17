@@ -47,6 +47,7 @@ import { ShopPurchaseComponent } from './features/shop/shop-purchase.component';
 import { ShopMastersComponent } from './features/shop/shop-masters.component';
 import { ShopReportsComponent } from './features/shop/shop-reports.component';
 import { ShopOffersComponent } from './features/shop/shop-offers.component';
+import { ShopReturnsComponent } from './features/shop/shop-returns.component';
 
 export const routes: Routes = [
   {
@@ -102,6 +103,10 @@ export const routes: Routes = [
       {
         path: 'shop/offers',
         component: ShopOffersComponent
+      },
+      {
+        path: 'shop/returns',
+        component: ShopReturnsComponent
       },
       {
         path: 'cloth-hub',

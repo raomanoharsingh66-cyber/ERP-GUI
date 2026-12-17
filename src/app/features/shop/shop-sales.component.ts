@@ -1,6 +1,7 @@
 import { Component, inject, signal, OnInit, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { SalesService } from '../../core/services/sales.service';
 import { DashboardService } from '../../core/services/dashboard.service';
@@ -30,7 +31,7 @@ interface PrintableBill {
 @Component({
   selector: 'app-shop-sales',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   template: `
     <div class="shop-page">
       <div class="shop-header">
@@ -197,6 +198,7 @@ interface PrintableBill {
                   <td class="text-right">
                     <div class="row-actions">
                       <button (click)="openPrintForInvoice(inv)" class="btn-mini btn-print-mini">🖨 Print</button>
+                      <a [routerLink]="['/shop/returns']" [queryParams]="{ billId: inv.id }" class="btn-mini btn-return-mini">🔄 Return</a>
                       @if (inv.balanceAmount > 0) {
                         <button (click)="markPaid(inv)" class="btn-mini">Mark Paid</button>
                       }
@@ -347,6 +349,7 @@ interface PrintableBill {
     .row-actions { display: inline-flex; gap: 0.4rem; }
     .btn-mini { padding: 0.3rem 0.65rem; border-radius: 6px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; font-weight: 600; font-size: 0.8rem; cursor: pointer; }
     .btn-print-mini { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
+    .btn-return-mini { background: #fef3c7; border-color: #fde68a; color: #92400e; text-decoration: none; display: inline-flex; align-items: center; }
 
     /* Receipt Preview Modal */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1rem; }
