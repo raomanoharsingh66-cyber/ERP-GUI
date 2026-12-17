@@ -454,32 +454,34 @@ export class ShopReportsComponent implements OnInit {
   customers = signal<any[]>([]);
   products = signal<any[]>([]);
 
+  private readonly todayStr = new Date().toLocaleDateString('en-CA');
+
   // Purchase filter inputs & applied state
-  purFromInput = '';
-  purToInput = '';
+  purFromInput = this.todayStr;
+  purToInput = this.todayStr;
   purSupplierInput = '';
   purSearched = signal(false);
-  purFrom = signal('');
-  purTo = signal('');
+  purFrom = signal(this.todayStr);
+  purTo = signal(this.todayStr);
   purSupplierId = signal('');
 
   // Sales filter inputs & applied state
-  salFromInput = '';
-  salToInput = '';
+  salFromInput = this.todayStr;
+  salToInput = this.todayStr;
   salCustomerInput = '';
   salSearched = signal(false);
-  salFrom = signal('');
-  salTo = signal('');
+  salFrom = signal(this.todayStr);
+  salTo = signal(this.todayStr);
   salCustomerId = signal('');
 
   // Customer Payment filter inputs & applied state
-  payFromInput = '';
-  payToInput = '';
+  payFromInput = this.todayStr;
+  payToInput = this.todayStr;
   payCustomerInput = '';
   payStatusInput: 'all' | 'clear' | 'due' = 'all';
   paySearched = signal(false);
-  payFrom = signal('');
-  payTo = signal('');
+  payFrom = signal(this.todayStr);
+  payTo = signal(this.todayStr);
   payCustomerSearch = signal('');
   payStatus = signal<'all' | 'clear' | 'due'>('all');
 
@@ -596,11 +598,11 @@ export class ShopReportsComponent implements OnInit {
   }
 
   clearPurchaseFilters(): void {
-    this.purFromInput = '';
-    this.purToInput = '';
+    this.purFromInput = this.todayStr;
+    this.purToInput = this.todayStr;
     this.purSupplierInput = '';
-    this.purFrom.set('');
-    this.purTo.set('');
+    this.purFrom.set(this.todayStr);
+    this.purTo.set(this.todayStr);
     this.purSupplierId.set('');
     this.purSearched.set(false);
   }
@@ -613,11 +615,11 @@ export class ShopReportsComponent implements OnInit {
   }
 
   clearSalesFilters(): void {
-    this.salFromInput = '';
-    this.salToInput = '';
+    this.salFromInput = this.todayStr;
+    this.salToInput = this.todayStr;
     this.salCustomerInput = '';
-    this.salFrom.set('');
-    this.salTo.set('');
+    this.salFrom.set(this.todayStr);
+    this.salTo.set(this.todayStr);
     this.salCustomerId.set('');
     this.salSearched.set(false);
   }
@@ -643,12 +645,12 @@ export class ShopReportsComponent implements OnInit {
   }
 
   clearPaymentFilters(): void {
-    this.payFromInput = '';
-    this.payToInput = '';
+    this.payFromInput = this.todayStr;
+    this.payToInput = this.todayStr;
     this.payCustomerInput = '';
     this.payStatusInput = 'all';
-    this.payFrom.set('');
-    this.payTo.set('');
+    this.payFrom.set(this.todayStr);
+    this.payTo.set(this.todayStr);
     this.payCustomerSearch.set('');
     this.payStatus.set('all');
     this.paySearched.set(false);
