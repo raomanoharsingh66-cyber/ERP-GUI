@@ -62,6 +62,10 @@ interface ReturnRecord {
               }
             </select>
 
+            @if (billReturnWarning()) {
+              <div class="warn-banner">{{ billReturnWarning() }}</div>
+            }
+
             <h3 class="card-title">2. Returned Cloth / Item</h3>
             <div class="form-row-2">
               <div class="form-group">
@@ -283,6 +287,7 @@ interface ReturnRecord {
     .shop-input:focus { border-color: #2563eb; }
 
     .toggle-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .warn-banner { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 0.65rem 0.85rem; border-radius: 8px; font-size: 0.84rem; font-weight: 600; margin-bottom: 0.85rem; }
     .pair-btn { padding: 0.6rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; font-weight: 600; font-size: 0.82rem; color: #475569; cursor: pointer; }
     .active-good { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
     .active-bad { background: #fef2f2; border-color: #dc2626; color: #b91c1c; }
@@ -331,6 +336,7 @@ export class ShopReturnsComponent implements OnInit {
   invoices = signal<any[]>([]);
   warehouseId = signal<string>('');
   history = signal<ReturnRecord[]>(this.loadHistory());
+  selectedInvoiceDetail = signal<any | null>(null);
   saving = signal(false);
 
   selectedInvoiceId = '';
@@ -394,6 +400,7 @@ export class ShopReturnsComponent implements OnInit {
 
   onSelectInvoice(invoiceId: string): void {
     if (!invoiceId) {
+      this.selectedInvoiceDetail.set(null);
       this.customerName = 'Walk-in';
       return;
     }
@@ -401,16 +408,43 @@ export class ShopReturnsComponent implements OnInit {
       next: (res) => {
         const inv = res.data;
         if (inv) {
+          this.selectedInvoiceDetail.set(inv);
           this.customerName = inv.customerName || 'Walk-in';
           if (inv.items && inv.items.length > 0) {
             const first = inv.items[0];
             this.returnProductId = first.productId;
-            this.returnQty = first.quantity || 1;
+            const billed = Number(first.quantity || 1);
+            const already = this.getAlreadyReturnedQty(inv.invoiceNumber, first.productName);
+            this.returnQty = Math.max(1, billed - already);
             this.returnRate = first.unitPrice || 0;
           }
         }
       }
     });
+  }
+
+  getAlreadyReturnedQty(billNo: string, productName?: string): number {
+    if (!billNo || !productName) return 0;
+    return this.history()
+      .filter(r => r.billNo === billNo && r.returnedProductName === productName)
+      .reduce((sum, r) => sum + Number(r.returnedQty || 0), 0);
+  }
+
+  billReturnWarning(): string {
+    const inv = this.selectedInvoiceDetail();
+    const retProd = this.products().find(p => p.id === this.returnProductId);
+    if (!inv || !retProd) return '';
+    const billedItem = (inv.items || []).find((it: any) => it.productId === retProd.id);
+    if (!billedItem) return `Note: "${retProd.name}" was not in bill ${inv.invoiceNumber}.`;
+    const billedQty = Number(billedItem.quantity || 0);
+    const already = this.getAlreadyReturnedQty(inv.invoiceNumber, billedItem.productName || retProd.name);
+    if (already >= billedQty) {
+      return `⚠ Already Returned: All ${billedQty} qty of "${retProd.name}" from ${inv.invoiceNumber} has already been returned/refunded.`;
+    }
+    if (already > 0) {
+      return `Note: ${already} of ${billedQty} qty already returned from ${inv.invoiceNumber}. Remaining returnable: ${billedQty - already}.`;
+    }
+    return '';
   }
 
   onReturnProductChange(id: string): void {
@@ -449,6 +483,24 @@ export class ShopReturnsComponent implements OnInit {
     if (!this.warehouseId()) {
       this.notify.error('Missing Location', 'Default shop warehouse not found.');
       return;
+    }
+
+    const invDetail = this.selectedInvoiceDetail();
+    if (invDetail) {
+      const billedItem = (invDetail.items || []).find((it: any) => it.productId === retProd.id);
+      if (!billedItem) {
+        this.notify.error('Invalid Item', `"${retProd.name}" is not in bill ${invDetail.invoiceNumber}.`);
+        return;
+      }
+      const billedQty = Number(billedItem.quantity || 0);
+      const already = this.getAlreadyReturnedQty(invDetail.invoiceNumber, billedItem.productName || retProd.name);
+      if (already + Number(this.returnQty) > billedQty) {
+        this.notify.error(
+          'Already Returned',
+          `Cannot return ${this.returnQty}. ${already} of ${billedQty} already returned/refunded on ${invDetail.invoiceNumber}.`
+        );
+        return;
+      }
     }
 
     this.saving.set(true);
