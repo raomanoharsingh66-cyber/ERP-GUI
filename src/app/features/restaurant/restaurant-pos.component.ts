@@ -181,7 +181,8 @@ export class RestaurantPosComponent implements OnInit {
   private router = inject(Router);
 
   shopName = signal('RESTAURANT NAME');
-  shopAddress = signal('');
+  shopAddress = signal('RESTAURANT ADDRESS');
+  shopGstin = signal('');
   gstMode: 'incl5' | 'none' = 'incl5';
   orderType: 'dine-in' | 'takeaway' | 'delivery' = 'dine-in';
   tableNo = 1;
@@ -215,8 +216,10 @@ export class RestaurantPosComponent implements OnInit {
   ngOnInit(): void {
     this.dashboardService.getBusinessProfile().subscribe({
       next: (res) => {
-        if (res.data?.name) this.shopName.set(res.data.name);
-        if (res.data?.address) this.shopAddress.set(res.data.address);
+        const data = res.data as any;
+        if (data?.name) this.shopName.set(data.name);
+        if (data?.address) this.shopAddress.set(data.address);
+        if (data?.gstin || data?.taxId) this.shopGstin.set(data.gstin || data.taxId);
       },
       error: () => {}
     });
@@ -402,7 +405,7 @@ export class RestaurantPosComponent implements OnInit {
           .shop-title { font-size: 16px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
           .shop-addr { font-size: 11px; margin-top: 2px; }
           .bill-no { font-size: 12px; font-weight: 700; margin-top: 3px; }
-          .dash { border-top: 1px dashed #000; margin: 7px 0; }
+          .dash { border-top: 2px dashed #000; margin: 7px 0; }
           .flex-row { display: flex; justify-content: space-between; font-size: 11px; }
           table { width: 100%; border-collapse: collapse; font-size: 11px; }
           th { text-align: left; font-weight: 700; padding: 3px 0; }
@@ -419,6 +422,7 @@ export class RestaurantPosComponent implements OnInit {
         <div class="center">
           <div class="shop-title">${this.shopName().toUpperCase()}</div>
           ${this.shopAddress() ? `<div class="shop-addr">${this.shopAddress().toUpperCase()}</div>` : ''}
+          ${this.shopGstin() ? `<div class="shop-addr" style="font-weight:700;">GSTIN: ${this.shopGstin().toUpperCase()}</div>` : ''}
           <div class="bill-no">BILL NO: ${ord.orderNo}</div>
         </div>
 
@@ -455,7 +459,7 @@ export class RestaurantPosComponent implements OnInit {
         <div class="sum-row"><span>SUB TOTAL</span><span>₹ ${subTotal.toFixed(2)}</span></div>
         <div class="sum-row"><span>CGST @ 2.5%</span><span>₹ ${cgst.toFixed(2)}</span></div>
         <div class="sum-row"><span>SGST @ 2.5%</span><span>₹ ${sgst.toFixed(2)}</span></div>
-        <div class="sum-row"><span></span><span>( ${roundDiff >= 0 ? '+' : '-'} ) ROUNDED ${Math.abs(roundDiff).toFixed(2)}</span></div>
+        <div class="sum-row"><span></span><span>( ${roundDiff >= 0 ? '+' : '-'} ) PETC ROUNDED</span></div>
 
         <div class="dash"></div>
 

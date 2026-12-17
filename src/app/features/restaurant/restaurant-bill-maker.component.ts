@@ -195,6 +195,7 @@ interface BillRow {
               <div class="r-sum"><span>SUB TOTAL</span><span>{{ currency }} {{ subTotal().toFixed(2) }}</span></div>
               <div class="r-sum"><span>CGST @ {{ (taxPercent / 2) }}%</span><span>{{ currency }} {{ halfTax().toFixed(2) }}</span></div>
               <div class="r-sum"><span>SGST @ {{ (taxPercent / 2) }}%</span><span>{{ currency }} {{ halfTax().toFixed(2) }}</span></div>
+              <div class="r-sum"><span></span><span>( + ) PETC ROUNDED</span></div>
 
               <div class="r-dash"></div>
 
@@ -271,7 +272,7 @@ interface BillRow {
     .r-title { font-size: 16px; font-weight: 800; text-transform: uppercase; }
     .r-addr, .r-gst { font-size: 11px; margin-top: 2px; }
     .r-billno { font-size: 12px; font-weight: 700; margin-top: 3px; }
-    .r-dash { border-top: 1px dashed #000; margin: 7px 0; }
+    .r-dash { border-top: 2px dashed #000; margin: 7px 0; }
     .r-flex { display: flex; justify-content: space-between; font-size: 11px; }
     .r-table { width: 100%; border-collapse: collapse; font-size: 11px; }
     .r-table th { text-align: left; padding: 2px 0; }
@@ -371,7 +372,7 @@ export class RestaurantBillMakerComponent implements OnInit {
           .r-title { font-size: 16px; font-weight: 800; text-transform: uppercase; }
           .r-addr, .r-gst { font-size: 11px; margin-top: 2px; }
           .r-billno { font-size: 12px; font-weight: 700; margin-top: 3px; }
-          .r-dash { border-top: 1px dashed #000; margin: 7px 0; }
+          .r-dash { border-top: 2px dashed #000; margin: 7px 0; }
           .r-flex { display: flex; justify-content: space-between; font-size: 11px; }
           .r-table { width: 100%; border-collapse: collapse; font-size: 11px; }
           .r-table th { text-align: left; padding: 2px 0; }
