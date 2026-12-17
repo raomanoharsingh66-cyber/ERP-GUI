@@ -48,6 +48,11 @@ import { ShopMastersComponent } from './features/shop/shop-masters.component';
 import { ShopReportsComponent } from './features/shop/shop-reports.component';
 import { ShopOffersComponent } from './features/shop/shop-offers.component';
 import { ShopReturnsComponent } from './features/shop/shop-returns.component';
+import { RestaurantTablesComponent } from './features/restaurant/restaurant-tables.component';
+import { RestaurantPosComponent } from './features/restaurant/restaurant-pos.component';
+import { RestaurantKitchenComponent } from './features/restaurant/restaurant-kitchen.component';
+import { RestaurantMenuComponent } from './features/restaurant/restaurant-menu.component';
+import { RestaurantReportsComponent } from './features/restaurant/restaurant-reports.component';
 
 export const routes: Routes = [
   {
@@ -107,6 +112,31 @@ export const routes: Routes = [
       {
         path: 'shop/returns',
         component: ShopReturnsComponent
+      },
+      {
+        path: 'restaurant',
+        redirectTo: 'restaurant/tables',
+        pathMatch: 'full'
+      },
+      {
+        path: 'restaurant/tables',
+        component: RestaurantTablesComponent
+      },
+      {
+        path: 'restaurant/pos',
+        component: RestaurantPosComponent
+      },
+      {
+        path: 'restaurant/kitchen',
+        component: RestaurantKitchenComponent
+      },
+      {
+        path: 'restaurant/menu',
+        component: RestaurantMenuComponent
+      },
+      {
+        path: 'restaurant/reports',
+        component: RestaurantReportsComponent
       },
       {
         path: 'cloth-hub',

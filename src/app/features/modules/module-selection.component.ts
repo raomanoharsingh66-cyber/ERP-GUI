@@ -92,6 +92,37 @@ import { AuthService } from '../../core/services/auth.service';
             </div>
           </div>
 
+          <!-- Card 0B: Restaurant -->
+          <div class="glass-card module-card module-restaurant" (click)="openRestaurant()">
+            <div class="card-badge badge-restaurant-card">Food &amp; Cafe</div>
+
+            <div class="card-icon-wrap icon-restaurant-card">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-8 h-8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 3v7a3 3 0 003 3v8m4-18v18m5-18v7a3 3 0 01-3 3v8m6-18v18" />
+              </svg>
+            </div>
+
+            <h2 class="card-title">Restaurant</h2>
+            <p class="card-desc">
+              Easy table management, KOT kitchen tickets, takeaway billing, and menu management for restaurants &amp; cafes.
+            </p>
+
+            <ul class="feature-bullets">
+              <li><span class="check-icon">✓</span> Live Table Grid (Free / Occupied)</li>
+              <li><span class="check-icon">✓</span> Dine-In, Takeaway &amp; Delivery POS</li>
+              <li><span class="check-icon">✓</span> Kitchen Order Ticket (KOT) &amp; A4 Bill Print</li>
+              <li><span class="check-icon">✓</span> Kitchen Display Screen (KDS)</li>
+              <li><span class="check-icon">✓</span> Menu Master &amp; Daily Reports</li>
+            </ul>
+
+            <div class="card-action">
+              <button class="btn btn-restaurant-launch w-full launch-btn">
+                <span>Open Restaurant</span>
+                <span class="arrow-right">&rarr;</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Card 1: BizFlow ERP -->
           <div class="glass-card module-card module-bizflow" (click)="openBizFlow()">
             <div class="card-badge">General Enterprise</div>
@@ -360,6 +391,33 @@ import { AuthService } from '../../core/services/auth.service';
       border-color: rgba(59, 130, 246, 0.8);
       box-shadow: 0 20px 40px -15px rgba(37, 99, 235, 0.35);
     }
+    .module-restaurant:hover {
+      border-color: rgba(249, 115, 22, 0.75);
+      box-shadow: 0 20px 40px -15px rgba(234, 88, 12, 0.35);
+    }
+    .badge-restaurant-card {
+      background: rgba(249, 115, 22, 0.15);
+      border-color: rgba(249, 115, 22, 0.4);
+      color: #fb923c;
+    }
+    .icon-restaurant-card {
+      background: linear-gradient(135deg, rgba(234, 88, 12, 0.25), rgba(245, 158, 11, 0.45));
+      border: 1px solid rgba(249, 115, 22, 0.5);
+      color: #fb923c;
+    }
+    .btn-restaurant-launch {
+      background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+      transition: all 0.2s ease;
+    }
+    .btn-restaurant-launch:hover {
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.55);
+      transform: translateY(-1px);
+    }
     .module-bizflow:hover {
       border-color: rgba(99, 102, 241, 0.6);
       box-shadow: 0 20px 40px -15px rgba(99, 102, 241, 0.35);
@@ -520,6 +578,10 @@ export class ModuleSelectionComponent {
 
   openSimpleShop(): void {
     this.moduleContext.setModule('shop', true);
+  }
+
+  openRestaurant(): void {
+    this.moduleContext.setModule('restaurant', true);
   }
 
   openBizFlow(): void {

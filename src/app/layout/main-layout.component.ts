@@ -13,7 +13,7 @@ import { AiSupportDrawerComponent } from '../features/ai-support/ai-support-draw
   standalone: true,
   imports: [CommonModule, RouterModule, SidebarComponent, NavbarComponent, AiSupportDrawerComponent],
   template: `
-    <div class="layout-container" [class.theme-shop]="moduleContext.isShop()">
+    <div class="layout-container" [class.theme-shop]="moduleContext.isShop() || moduleContext.isRestaurant()">
       <app-sidebar></app-sidebar>
       <div class="layout-main">
         <app-navbar></app-navbar>
@@ -26,7 +26,7 @@ import { AiSupportDrawerComponent } from '../features/ai-support/ai-support-draw
       <app-ai-support-drawer></app-ai-support-drawer>
 
       <!-- Global Floating AI Help Trigger Button (hidden in Simple Shop mode to keep UI clean) -->
-      @if (!moduleContext.isShop()) {
+      @if (!moduleContext.isShop() && !moduleContext.isRestaurant()) {
         <button class="floating-ai-trigger pulse-ai" (click)="aiSupport.openDrawer()" title="Ask BizFlow AI: Guided Support & Troubleshooting">
           <span class="ai-sparkle-icon">✨</span>
           <span class="ai-trigger-label">Ask BizFlow AI</span>

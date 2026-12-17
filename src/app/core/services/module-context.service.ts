@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
 
-export type AppModuleType = 'shop' | 'bizflow' | 'clothhub';
+export type AppModuleType = 'shop' | 'restaurant' | 'bizflow' | 'clothhub';
 
 @Injectable({
   providedIn: 'root'
@@ -18,7 +18,7 @@ export class ModuleContextService {
 
   private getInitialModule(): AppModuleType {
     const saved = localStorage.getItem(this.STORAGE_KEY) as AppModuleType;
-    if (saved === 'shop' || saved === 'clothhub' || saved === 'bizflow') {
+    if (saved === 'shop' || saved === 'restaurant' || saved === 'clothhub' || saved === 'bizflow') {
       return saved;
     }
     return 'shop';
@@ -31,6 +31,8 @@ export class ModuleContextService {
       const url = event.urlAfterRedirects || event.url;
       if (url.startsWith('/shop')) {
         this.setModule('shop', false);
+      } else if (url.startsWith('/restaurant')) {
+        this.setModule('restaurant', false);
       } else if (url.startsWith('/cloth-hub')) {
         this.setModule('clothhub', false);
       } else if (url.startsWith('/dashboard') || url.startsWith('/inventory') || url.startsWith('/sales') || url.startsWith('/purchases') || url.startsWith('/accounts')) {
@@ -46,6 +48,8 @@ export class ModuleContextService {
     if (navigate) {
       if (module === 'shop') {
         this.router.navigate(['/shop/dashboard']);
+      } else if (module === 'restaurant') {
+        this.router.navigate(['/restaurant/tables']);
       } else if (module === 'clothhub') {
         this.router.navigate(['/cloth-hub/dashboard']);
       } else {
@@ -58,6 +62,10 @@ export class ModuleContextService {
     return this.activeModule() === 'shop';
   }
 
+  isRestaurant(): boolean {
+    return this.activeModule() === 'restaurant';
+  }
+
   isClothHub(): boolean {
     return this.activeModule() === 'clothhub';
   }
@@ -68,7 +76,8 @@ export class ModuleContextService {
 
   toggleModule(): void {
     const current = this.activeModule();
-    const next: AppModuleType = current === 'shop' ? 'bizflow' : current === 'bizflow' ? 'clothhub' : 'shop';
+    const next: AppModuleType =
+      current === 'shop' ? 'restaurant' : current === 'restaurant' ? 'bizflow' : current === 'bizflow' ? 'clothhub' : 'shop';
     this.setModule(next, true);
   }
 }

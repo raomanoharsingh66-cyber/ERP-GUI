@@ -21,10 +21,20 @@ interface NavCategory {
   standalone: true,
   imports: [CommonModule, RouterModule],
   template: `
-    <aside class="sidebar-container" [class.sidebar-clothhub]="moduleContext.isClothHub()" [class.sidebar-shop]="moduleContext.isShop()">
+    <aside class="sidebar-container" [class.sidebar-clothhub]="moduleContext.isClothHub()" [class.sidebar-shop]="moduleContext.isShop() || moduleContext.isRestaurant()">
       <!-- Brand Header -->
       <div class="brand-header">
-        @if (moduleContext.isShop()) {
+        @if (moduleContext.isRestaurant()) {
+          <div class="brand-icon icon-restaurant">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 3v7a3 3 0 003 3v8m4-18v18m5-18v7a3 3 0 01-3 3v8m6-18v18" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title text-shop">Restaurant</span>
+            <span class="brand-badge badge-restaurant">DINE &amp; KOT</span>
+          </div>
+        } @else if (moduleContext.isShop()) {
           <div class="brand-icon icon-shop">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l1-5h16l1 5M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9M9 20v-6h6v6" />
@@ -61,9 +71,14 @@ interface NavCategory {
 
       <!-- Quick Module Switcher Strip -->
       <div class="module-switcher-strip">
-        @if (moduleContext.isShop()) {
-          <button (click)="moduleContext.setModule('bizflow')" class="btn-switch-module btn-switch-shop-to-erp" title="Switch to Full BizFlow ERP">
-            <span>Advanced ERP</span>
+        @if (moduleContext.isRestaurant()) {
+          <button (click)="moduleContext.setModule('shop')" class="btn-switch-module btn-switch-shop-to-erp" title="Switch to Simple Shop">
+            <span>Simple Shop</span>
+            <span class="switch-icon">&rarr;</span>
+          </button>
+        } @else if (moduleContext.isShop()) {
+          <button (click)="moduleContext.setModule('restaurant')" class="btn-switch-module btn-switch-shop-to-erp" title="Switch to Restaurant Module">
+            <span>Restaurant Mode</span>
             <span class="switch-icon">&rarr;</span>
           </button>
         } @else if (moduleContext.isClothHub()) {
@@ -81,7 +96,23 @@ interface NavCategory {
 
       <!-- Navigation Links -->
       <nav class="nav-section">
-        @if (moduleContext.isShop()) {
+        @if (moduleContext.isRestaurant()) {
+          <!-- RESTAURANT NAVIGATION -->
+          <div class="nav-category">RESTAURANT MENU</div>
+          <ul class="nav-list">
+            @for (item of restaurantNavItems; track item.route) {
+              <li>
+                <a [routerLink]="item.route" routerLinkActive="active" class="nav-link nav-link-shop">
+                  <span class="nav-icon" [innerHTML]="item.icon"></span>
+                  <span class="nav-label">{{ item.label }}</span>
+                  @if (item.badge) {
+                    <span class="badge ml-auto" [class]="item.badgeClass || 'badge-shop-item'">{{ item.badge }}</span>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        } @else if (moduleContext.isShop()) {
           <!-- SIMPLE SHOP NAVIGATION (Clean & Easy for Small Shop Users) -->
           <div class="nav-category">SHOP MENU</div>
           <ul class="nav-list">
@@ -397,6 +428,16 @@ interface NavCategory {
       color: #ffffff;
       box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
     }
+    .icon-restaurant {
+      background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+    }
+    .badge-restaurant {
+      background: #ffedd5;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+    }
     .text-shop {
       color: #0f172a !important;
     }
@@ -462,6 +503,36 @@ interface NavCategory {
 })
 export class SidebarComponent {
   moduleContext = inject(ModuleContextService);
+
+  restaurantNavItems: NavItem[] = [
+    {
+      label: 'Tables & Orders',
+      route: '/restaurant/tables',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>`
+    },
+    {
+      label: 'POS & KOT Billing',
+      route: '/restaurant/pos',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" /></svg>`,
+      badge: 'KOT',
+      badgeClass: 'badge-shop-item'
+    },
+    {
+      label: 'Kitchen Screen',
+      route: '/restaurant/kitchen',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`
+    },
+    {
+      label: 'Menu Master',
+      route: '/restaurant/menu',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>`
+    },
+    {
+      label: 'Restaurant Reports',
+      route: '/restaurant/reports',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>`
+    }
+  ];
 
   shopNavItems: NavItem[] = [
     {
