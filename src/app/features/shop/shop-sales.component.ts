@@ -200,7 +200,7 @@ interface PrintableBill {
                       <button (click)="openPrintForInvoice(inv)" class="btn-mini btn-print-mini">🖨 Print</button>
                       <a [routerLink]="['/shop/returns']" [queryParams]="{ billId: inv.id }" class="btn-mini btn-return-mini">🔄 Return</a>
                       @if (inv.balanceAmount > 0) {
-                        <button (click)="markPaid(inv)" class="btn-mini">Mark Paid</button>
+                        <button (click)="openReceivePayment(inv)" class="btn-mini">💰 Receive</button>
                       }
                     </div>
                   </td>
@@ -212,6 +212,60 @@ interface PrintableBill {
               }
             </tbody>
           </table>
+        </div>
+      }
+
+      <!-- Receive / Partial Payment Modal -->
+      @if (payModalInv()) {
+        <div class="modal-backdrop" (click)="closePayModal()">
+          <div class="modal-box" (click)="$event.stopPropagation()">
+            <div class="modal-head">
+              <h3>Receive Payment (Jama)</h3>
+              <button (click)="closePayModal()" class="close-btn">&times;</button>
+            </div>
+            <div class="pay-modal-body">
+              <div class="pay-info-box">
+                <div><strong>Customer:</strong> {{ payModalInv()!.customerName || 'Walk-in' }}</div>
+                <div><strong>Bill No:</strong> {{ payModalInv()!.invoiceNumber }}</div>
+                <div><strong>Remaining Due:</strong> <span class="text-rose font-semibold">₹{{ (payModalInv()!.balanceAmount || 0).toLocaleString('en-IN') }}</span></div>
+              </div>
+
+              <div class="form-group">
+                <label>Amount Received Now (₹) *</label>
+                <input type="number" min="1" [max]="payModalInv()!.balanceAmount" [(ngModel)]="payForm.amount" class="shop-input" />
+              </div>
+
+              <div class="form-group">
+                <label>Payment Mode</label>
+                <div class="pay-modes">
+                  <button type="button" (click)="payForm.method = 1" [class.pay-active]="payForm.method === 1" class="pay-btn">Cash</button>
+                  <button type="button" (click)="payForm.method = 3" [class.pay-active]="payForm.method === 3" class="pay-btn">UPI / Card</button>
+                  <button type="button" (click)="payForm.method = 2" [class.pay-active]="payForm.method === 2" class="pay-btn">Bank</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Date</label>
+                <input type="date" [(ngModel)]="payForm.date" class="shop-input" />
+              </div>
+
+              <div class="form-group">
+                <label>Note (Optional)</label>
+                <input type="text" [(ngModel)]="payForm.notes" placeholder="e.g. Part payment received" class="shop-input" />
+              </div>
+
+              <div class="new-due-preview">
+                <span>New Remaining Due:</span>
+                <strong>₹{{ Math.max(0, (payModalInv()!.balanceAmount || 0) - (payForm.amount || 0)).toLocaleString('en-IN') }}</strong>
+              </div>
+            </div>
+            <div class="modal-foot">
+              <button (click)="closePayModal()" class="btn-outline-sm">Cancel</button>
+              <button (click)="submitReceivePayment()" [disabled]="savingPay()" class="btn-print-confirm">
+                {{ savingPay() ? 'Saving...' : 'Save Payment' }}
+              </button>
+            </div>
+          </div>
         </div>
       }
 
@@ -371,9 +425,14 @@ interface PrintableBill {
     .modal-foot { padding: 0.9rem 1.25rem; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 0.65rem; background: #f8fafc; }
     .btn-outline-sm { padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-weight: 600; cursor: pointer; }
     .btn-print-confirm { padding: 0.5rem 1.15rem; border-radius: 8px; border: none; background: #2563eb; color: #fff; font-weight: 700; cursor: pointer; }
+    .btn-print-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
+    .pay-modal-body { padding: 1.15rem 1.25rem; display: flex; flex-direction: column; gap: 0.85rem; }
+    .pay-info-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.25rem; }
+    .new-due-preview { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 0.6rem 0.85rem; border-radius: 8px; font-size: 0.875rem; display: flex; justify-content: space-between; }
   `]
 })
 export class ShopSalesComponent implements OnInit {
+  protected readonly Math = Math;
   private api = inject(ApiService);
   private salesService = inject(SalesService);
   private dashboardService = inject(DashboardService);
@@ -387,6 +446,14 @@ export class ShopSalesComponent implements OnInit {
   shopName = signal<string>('Our Shop');
   shopAddress = signal<string>('');
   previewBill = signal<PrintableBill | null>(null);
+  payModalInv = signal<any | null>(null);
+  savingPay = signal(false);
+  payForm = {
+    amount: 0,
+    method: 1,
+    date: new Date().toLocaleDateString('en-CA'),
+    notes: ''
+  };
 
   productSearch = '';
   searchSignal = signal('');
@@ -741,20 +808,47 @@ export class ShopSalesComponent implements OnInit {
       .replace(/"/g, '&quot;');
   }
 
-  markPaid(inv: any): void {
-    const today = new Date().toISOString().split('T')[0];
+  openReceivePayment(inv: any): void {
+    this.payModalInv.set(inv);
+    this.payForm = {
+      amount: Number(inv.balanceAmount || 0),
+      method: 1,
+      date: new Date().toLocaleDateString('en-CA'),
+      notes: ''
+    };
+  }
+
+  closePayModal(): void {
+    this.payModalInv.set(null);
+  }
+
+  submitReceivePayment(): void {
+    const inv = this.payModalInv();
+    if (!inv) return;
+    const amt = Number(this.payForm.amount || 0);
+    if (amt <= 0 || amt > inv.balanceAmount) {
+      this.notify.warning('Invalid Amount', `Enter an amount between ₹1 and ₹${inv.balanceAmount}.`);
+      return;
+    }
+
+    this.savingPay.set(true);
     this.salesService.recordPayment({
       salesInvoiceId: inv.id,
-      amount: inv.balanceAmount,
-      method: 1,
-      paymentDate: today,
-      notes: 'Paid in Shop'
+      amount: amt,
+      method: this.payForm.method,
+      paymentDate: this.payForm.date,
+      notes: this.payForm.notes || 'Partial Payment Received'
     }).subscribe({
       next: () => {
-        this.notify.success('Payment Recorded', `Bill ${inv.invoiceNumber} marked as Paid.`);
+        this.savingPay.set(false);
+        this.payModalInv.set(null);
+        this.notify.success('Payment Saved', `₹${amt.toLocaleString('en-IN')} received for ${inv.invoiceNumber}.`);
         this.loadInvoices();
       },
-      error: (err) => this.notify.error('Failed', err?.error?.message || 'Could not record payment.')
+      error: (err) => {
+        this.savingPay.set(false);
+        this.notify.error('Failed', err?.error?.message || 'Could not record payment.');
+      }
     });
   }
 }

@@ -276,9 +276,14 @@ import { NotificationService } from '../../core/services/notification.service';
                       </td>
                       <td class="text-right">
                         @if (inv.balanceAmount > 0) {
-                          <button (click)="sendWhatsAppReminder(inv)" class="btn-wa-mini" title="Send Due Payment Reminder on WhatsApp">
-                            📱 WhatsApp
-                          </button>
+                          <div class="row-actions-inline">
+                            <button (click)="openReceiveModal(inv)" class="btn-recv-mini" title="Receive Full or Partial Payment">
+                              💰 Receive
+                            </button>
+                            <button (click)="sendWhatsAppReminder(inv)" class="btn-wa-mini" title="Send Due Payment Reminder on WhatsApp">
+                              📱 WhatsApp
+                            </button>
+                          </div>
                         } @else {
                           <span class="text-muted">-</span>
                         }
@@ -331,6 +336,60 @@ import { NotificationService } from '../../core/services/notification.service';
                 }
               </tbody>
             </table>
+          </div>
+        </div>
+      }
+
+      <!-- Receive / Partial Payment Modal -->
+      @if (receiveInv()) {
+        <div class="modal-backdrop" (click)="closeReceiveModal()">
+          <div class="modal-box" style="max-width: 440px;" (click)="$event.stopPropagation()">
+            <div class="modal-head">
+              <h3>Receive Payment (Jama)</h3>
+              <button (click)="closeReceiveModal()" class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+              <div class="pay-info-box">
+                <div><strong>Customer:</strong> {{ receiveInv()!.customerName || 'Walk-in' }}</div>
+                <div><strong>Bill No:</strong> {{ receiveInv()!.invoiceNumber }}</div>
+                <div><strong>Remaining Due:</strong> <span class="text-rose font-semibold">₹{{ (receiveInv()!.balanceAmount || 0).toLocaleString('en-IN') }}</span></div>
+              </div>
+
+              <div class="filter-field">
+                <label>Amount Received Now (₹) *</label>
+                <input type="number" min="1" [max]="receiveInv()!.balanceAmount" [(ngModel)]="receiveForm.amount" class="shop-input" />
+              </div>
+
+              <div class="filter-field">
+                <label>Payment Mode</label>
+                <div class="pay-modes">
+                  <button type="button" (click)="receiveForm.method = 1" [class.pay-active]="receiveForm.method === 1" class="pay-btn">Cash</button>
+                  <button type="button" (click)="receiveForm.method = 3" [class.pay-active]="receiveForm.method === 3" class="pay-btn">UPI / Card</button>
+                  <button type="button" (click)="receiveForm.method = 2" [class.pay-active]="receiveForm.method === 2" class="pay-btn">Bank</button>
+                </div>
+              </div>
+
+              <div class="filter-field">
+                <label>Date</label>
+                <input type="date" [(ngModel)]="receiveForm.date" class="shop-input" />
+              </div>
+
+              <div class="filter-field">
+                <label>Note (Optional)</label>
+                <input type="text" [(ngModel)]="receiveForm.notes" placeholder="e.g. Part payment received" class="shop-input" />
+              </div>
+
+              <div class="new-due-preview">
+                <span>New Remaining Due:</span>
+                <strong>₹{{ Math.max(0, (receiveInv()!.balanceAmount || 0) - (receiveForm.amount || 0)).toLocaleString('en-IN') }}</strong>
+              </div>
+            </div>
+            <div class="modal-foot" style="gap: 0.5rem;">
+              <button (click)="closeReceiveModal()" class="btn-shop-outline">Cancel</button>
+              <button (click)="submitReceive()" [disabled]="savingReceive()" class="btn-search">
+                {{ savingReceive() ? 'Saving...' : 'Save Payment' }}
+              </button>
+            </div>
           </div>
         </div>
       }
@@ -399,6 +458,14 @@ import { NotificationService } from '../../core/services/notification.service';
     .btn-wa-mini { background: #dcfce7; color: #15803d; border: 1px solid #86efac; padding: 0.32rem 0.7rem; border-radius: 7px; font-weight: 600; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
     .btn-wa-mini:hover { background: #bbf7d0; }
     .btn-wa-sent { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .row-actions-inline { display: inline-flex; gap: 0.4rem; }
+    .btn-recv-mini { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 0.32rem 0.7rem; border-radius: 7px; font-weight: 600; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
+    .btn-recv-mini:hover { background: #dbeafe; }
+    .pay-info-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.25rem; }
+    .pay-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
+    .pay-btn { padding: 0.5rem 0.4rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-weight: 600; font-size: 0.8rem; color: #475569; cursor: pointer; }
+    .pay-active { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+    .new-due-preview { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 0.6rem 0.85rem; border-radius: 8px; font-size: 0.875rem; display: flex; justify-content: space-between; }
 
     .prompt-box { text-align: center; padding: 2.25rem 1rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; color: #475569; font-size: 0.925rem; }
 
@@ -437,6 +504,7 @@ import { NotificationService } from '../../core/services/notification.service';
   `]
 })
 export class ShopReportsComponent implements OnInit {
+  protected readonly Math = Math;
   private salesService = inject(SalesService);
   private purchasesService = inject(PurchasesService);
   private api = inject(ApiService);
@@ -447,6 +515,14 @@ export class ShopReportsComponent implements OnInit {
   shopName = signal('Our Shop');
   showBulkModal = signal(false);
   sentIds = signal<Set<string>>(new Set());
+  receiveInv = signal<any | null>(null);
+  savingReceive = signal(false);
+  receiveForm = {
+    amount: 0,
+    method: 1,
+    date: new Date().toLocaleDateString('en-CA'),
+    notes: ''
+  };
 
   purchases = signal<any[]>([]);
   sales = signal<any[]>([]);
@@ -697,6 +773,54 @@ export class ShopReportsComponent implements OnInit {
       : `https://wa.me/?text=${encodeURIComponent(message)}`;
 
     window.open(url, '_blank');
+  }
+
+  openReceiveModal(inv: any): void {
+    this.receiveInv.set(inv);
+    this.receiveForm = {
+      amount: Number(inv.balanceAmount || 0),
+      method: 1,
+      date: this.todayStr,
+      notes: ''
+    };
+  }
+
+  closeReceiveModal(): void {
+    this.receiveInv.set(null);
+  }
+
+  submitReceive(): void {
+    const inv = this.receiveInv();
+    if (!inv) return;
+    const amt = Number(this.receiveForm.amount || 0);
+    if (amt <= 0 || amt > inv.balanceAmount) {
+      this.notify.warning('Invalid Amount', `Enter an amount between ₹1 and ₹${inv.balanceAmount}.`);
+      return;
+    }
+
+    this.savingReceive.set(true);
+    this.salesService.recordPayment({
+      salesInvoiceId: inv.id,
+      amount: amt,
+      method: this.receiveForm.method,
+      paymentDate: this.receiveForm.date,
+      notes: this.receiveForm.notes || 'Partial Payment Received'
+    }).subscribe({
+      next: () => {
+        this.savingReceive.set(false);
+        this.receiveInv.set(null);
+        this.notify.success('Payment Saved', `₹${amt.toLocaleString('en-IN')} received for ${inv.invoiceNumber}.`);
+        this.salesService.getInvoices(undefined, undefined, 1, 500).subscribe({
+          next: (res) => {
+            if (res.data?.items) this.sales.set(res.data.items);
+          }
+        });
+      },
+      error: (err) => {
+        this.savingReceive.set(false);
+        this.notify.error('Failed', err?.error?.message || 'Could not record payment.');
+      }
+    });
   }
 
   openBulkQueue(): void {
