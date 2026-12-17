@@ -198,7 +198,11 @@ interface PrintableBill {
                   <td class="text-right">
                     <div class="row-actions">
                       <button (click)="openPrintForInvoice(inv)" class="btn-mini btn-print-mini">🖨 Print</button>
-                      <a [routerLink]="['/shop/returns']" [queryParams]="{ billId: inv.id }" class="btn-mini btn-return-mini">🔄 Return</a>
+                      @if (isBillReturned(inv.invoiceNumber)) {
+                        <span class="status-pill pill-returned">Returned</span>
+                      } @else {
+                        <a [routerLink]="['/shop/returns']" [queryParams]="{ billId: inv.id }" class="btn-mini btn-return-mini">🔄 Return</a>
+                      }
                       @if (inv.balanceAmount > 0) {
                         <button (click)="openReceivePayment(inv)" class="btn-mini">💰 Receive</button>
                       }
@@ -400,6 +404,7 @@ interface PrintableBill {
     .status-pill { padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
     .pill-paid { background: #dcfce7; color: #15803d; }
     .pill-due { background: #fee2e2; color: #b91c1c; }
+    .pill-returned { background: #f1f5f9; color: #475569; }
     .row-actions { display: inline-flex; gap: 0.4rem; }
     .btn-mini { padding: 0.3rem 0.65rem; border-radius: 6px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; font-weight: 600; font-size: 0.8rem; cursor: pointer; }
     .btn-print-mini { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
@@ -515,11 +520,31 @@ export class ShopSalesComponent implements OnInit {
   }
 
   loadInvoices(): void {
+    this.loadReturnedBills();
     this.salesService.getInvoices(undefined, undefined, 1, 30).subscribe({
       next: (res) => {
         if (res.data?.items) this.invoices.set(res.data.items);
       }
     });
+  }
+
+  private returnedBillNos = signal<Set<string>>(new Set());
+
+  private loadReturnedBills(): void {
+    try {
+      const raw = localStorage.getItem('shop_returns_history');
+      const list = raw ? JSON.parse(raw) : [];
+      const set = new Set<string>(
+        (list as any[]).map(r => r.billNo).filter((b: string) => b && b !== 'Direct')
+      );
+      this.returnedBillNos.set(set);
+    } catch {
+      this.returnedBillNos.set(new Set());
+    }
+  }
+
+  isBillReturned(billNo: string): boolean {
+    return this.returnedBillNos().has(billNo);
   }
 
   addItem(product: any): void {
