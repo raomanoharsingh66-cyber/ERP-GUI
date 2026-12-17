@@ -180,7 +180,9 @@ export class RestaurantPosComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
-  shopName = signal('Our Restaurant');
+  shopName = signal('RESTAURANT NAME');
+  shopAddress = signal('');
+  gstMode: 'incl5' | 'none' = 'incl5';
   orderType: 'dine-in' | 'takeaway' | 'delivery' = 'dine-in';
   tableNo = 1;
   customerName = 'Walk-in';
@@ -214,6 +216,7 @@ export class RestaurantPosComponent implements OnInit {
     this.dashboardService.getBusinessProfile().subscribe({
       next: (res) => {
         if (res.data?.name) this.shopName.set(res.data.name);
+        if (res.data?.address) this.shopAddress.set(res.data.address);
       },
       error: () => {}
     });
@@ -324,45 +327,163 @@ export class RestaurantPosComponent implements OnInit {
   }
 
   private printDoc(ord: RestaurantOrder, mode: 'kot' | 'bill'): void {
-    const rows = ord.items.map((it, idx) => `
+    if (mode === 'kot') {
+      const kotRows = ord.items.map((it, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${it.name}</td>
+          <td style="text-align:right">${it.qty}</td>
+        </tr>
+      `).join('');
+      const kotHtml = `
+        <!DOCTYPE html><html><head><title>KOT ${ord.orderNo}</title>
+        <style>
+          @page { size: 80mm auto; margin: 4mm; }
+          body { font-family: 'Courier New', Courier, monospace; color: #000; max-width: 300px; margin: 0 auto; padding: 8px; font-size: 12px; }
+          .c { text-align: center; font-weight: bold; }
+          .line { border-top: 1px dashed #000; margin: 6px 0; }
+          table { width: 100%; border-collapse: collapse; font-size: 12px; }
+          th, td { padding: 4px 2px; text-align: left; }
+        </style></head><body>
+          <div class="c" style="font-size:14px;">KITCHEN ORDER TICKET</div>
+          <div class="c">${ord.orderNo}</div>
+          <div class="line"></div>
+          <div>${ord.orderType === 'dine-in' ? 'TABLE: ' + ord.tableNo : ord.orderType.toUpperCase()} &nbsp; ${ord.createdAt}</div>
+          <div>CUST: ${(ord.customerName || 'Walk-in').toUpperCase()}</div>
+          <div class="line"></div>
+          <table><thead><tr><th>#</th><th>ITEM</th><th style="text-align:right">QTY</th></tr></thead><tbody>${kotRows}</tbody></table>
+        </body></html>
+      `;
+      this.triggerIframePrint(kotHtml);
+      return;
+    }
+
+    const grossTotal = ord.items.reduce((s, it) => s + it.qty * it.price, 0);
+    // 5% GST inclusive breakdown (2.5% CGST + 2.5% SGST) matching "ABOVE PRICES INCLUDE TAXES"
+    const subTotal = +(grossTotal / 1.05).toFixed(2);
+    const totalGst = +(grossTotal - subTotal).toFixed(2);
+    const cgst = +(totalGst / 2).toFixed(2);
+    const sgst = +(totalGst - cgst).toFixed(2);
+    const roundedTotal = Math.round(grossTotal);
+    const roundDiff = +(roundedTotal - grossTotal).toFixed(2);
+
+    const rows = ord.items.map(it => `
       <tr>
-        <td>${idx + 1}</td>
-        <td>${it.name}</td>
-        <td style="text-align:right">${it.qty}</td>
-        ${mode === 'bill' ? `<td style="text-align:right">₹${it.price}</td><td style="text-align:right">₹${(it.qty * it.price).toLocaleString('en-IN')}</td>` : ''}
+        <td class="desc">${it.name.toUpperCase()}</td>
+        <td class="num">${it.qty}</td>
+        <td class="num">${it.price.toFixed(2)}</td>
+        <td class="num">${(it.qty * it.price).toFixed(2)}</td>
       </tr>
     `).join('');
+
+    const formattedDate = new Date(ord.date + 'T00:00:00').toLocaleDateString('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
 
     const html = `
       <!DOCTYPE html>
       <html>
       <head>
-        <title>${mode === 'kot' ? 'KOT' : 'Bill'} ${ord.orderNo}</title>
+        <title>Bill ${ord.orderNo}</title>
         <style>
-          @page { size: ${mode === 'bill' ? 'A4 portrait' : '80mm auto'}; margin: 12mm; }
-          body { font-family: Arial, sans-serif; color: #0f172a; padding: 14px; }
-          .title { font-size: 18px; font-weight: 800; text-align: center; margin-bottom: 6px; }
-          .meta { font-size: 13px; margin-bottom: 12px; border-bottom: 1px dashed #333; padding-bottom: 8px; }
-          table { width: 100%; border-collapse: collapse; font-size: 13px; }
-          th, td { padding: 7px 6px; border-bottom: 1px solid #e2e8f0; text-align: left; }
-          .total { font-size: 16px; font-weight: 800; text-align: right; margin-top: 12px; }
+          @page { size: 80mm auto; margin: 4mm; }
+          * { box-sizing: border-box; }
+          body {
+            font-family: 'Courier New', Courier, monospace;
+            color: #000;
+            background: #fff;
+            max-width: 300px;
+            margin: 0 auto;
+            padding: 8px 6px;
+            font-size: 12px;
+            line-height: 1.35;
+          }
+          .center { text-align: center; }
+          .shop-title { font-size: 16px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+          .shop-addr { font-size: 11px; margin-top: 2px; }
+          .bill-no { font-size: 12px; font-weight: 700; margin-top: 3px; }
+          .dash { border-top: 1px dashed #000; margin: 7px 0; }
+          .flex-row { display: flex; justify-content: space-between; font-size: 11px; }
+          table { width: 100%; border-collapse: collapse; font-size: 11px; }
+          th { text-align: left; font-weight: 700; padding: 3px 0; }
+          td { padding: 3px 0; vertical-align: top; }
+          .num { text-align: right; white-space: nowrap; padding-left: 6px; }
+          .desc { word-break: break-word; }
+          .sum-row { display: flex; justify-content: space-between; font-size: 12px; padding: 1.5px 0; }
+          .grand-row { display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; padding: 3px 0; }
+          .tax-note { text-align: center; font-size: 11px; font-weight: 700; margin: 4px 0; }
+          .footer-msg { text-align: center; font-size: 11px; font-weight: 700; margin-top: 6px; }
         </style>
       </head>
       <body>
-        <div class="title">${mode === 'kot' ? 'KITCHEN ORDER TICKET (KOT)' : this.shopName() + ' — BILL'}</div>
-        <div class="meta">
-          <b>Order:</b> ${ord.orderNo} &nbsp;|&nbsp; <b>Date:</b> ${ord.date} ${ord.createdAt}<br>
-          <b>Type:</b> ${ord.orderType.toUpperCase()} ${ord.tableNo ? '(Table ' + ord.tableNo + ')' : ''} &nbsp;|&nbsp; <b>Guest:</b> ${ord.customerName || 'Walk-in'}
+        <div class="center">
+          <div class="shop-title">${this.shopName().toUpperCase()}</div>
+          ${this.shopAddress() ? `<div class="shop-addr">${this.shopAddress().toUpperCase()}</div>` : ''}
+          <div class="bill-no">BILL NO: ${ord.orderNo}</div>
         </div>
+
+        <div class="dash"></div>
+
+        <div class="flex-row">
+          <span>${ord.orderType === 'dine-in' ? 'TABLE: ' + ord.tableNo : ord.orderType.toUpperCase()}</span>
+          <span>DATE: ${formattedDate}</span>
+        </div>
+        <div class="flex-row">
+          <span>CUST: ${(ord.customerName || 'CUSTOMER').toUpperCase()}</span>
+          <span>TIME: ${ord.createdAt}</span>
+        </div>
+
+        <div class="dash"></div>
+
         <table>
-          <thead><tr><th>#</th><th>Dish</th><th style="text-align:right">Qty</th>${mode === 'bill' ? '<th style="text-align:right">Rate</th><th style="text-align:right">Amt</th>' : ''}</tr></thead>
+          <thead>
+            <tr>
+              <th>DESCRIPTION</th>
+              <th class="num">QTY</th>
+              <th class="num">RATE</th>
+              <th class="num">AMOUNT</th>
+            </tr>
+          </thead>
+        </table>
+        <div class="dash" style="margin-top:3px;"></div>
+        <table>
           <tbody>${rows}</tbody>
         </table>
-        ${mode === 'bill' ? `<div class="total">Total Amount: ₹${ord.totalAmount.toLocaleString('en-IN')} (${(ord.paymentMode || 'cash').toUpperCase()})</div>` : ''}
+
+        <div class="dash"></div>
+
+        <div class="sum-row"><span>SUB TOTAL</span><span>₹ ${subTotal.toFixed(2)}</span></div>
+        <div class="sum-row"><span>CGST @ 2.5%</span><span>₹ ${cgst.toFixed(2)}</span></div>
+        <div class="sum-row"><span>SGST @ 2.5%</span><span>₹ ${sgst.toFixed(2)}</span></div>
+        <div class="sum-row"><span></span><span>( ${roundDiff >= 0 ? '+' : '-'} ) ROUNDED ${Math.abs(roundDiff).toFixed(2)}</span></div>
+
+        <div class="dash"></div>
+
+        <div class="grand-row"><span>TOTAL</span><span>₹ ${roundedTotal.toFixed(2)}</span></div>
+
+        <div class="dash"></div>
+
+        <div class="tax-note">ABOVE PRICES INCLUDE TAXES</div>
+        <div class="sum-row"><span>TOTAL GST</span><span>₹ ${totalGst.toFixed(2)}</span></div>
+        <div class="sum-row"><span>NON-TAXABLE</span><span>₹ 0.00</span></div>
+
+        <div class="dash"></div>
+
+        <div class="sum-row" style="font-weight:700;">
+          <span>PAID BY:</span>
+          <span>${(ord.paymentMode || 'CASH').toUpperCase()}</span>
+        </div>
+
+        <div class="footer-msg">THANKS FOR YOUR VISIT! HAPPY JOURNEY</div>
+        <div class="center" style="font-size:11px;font-weight:700;margin-top:3px;">${ord.createdAt}</div>
       </body>
       </html>
     `;
 
+    this.triggerIframePrint(html);
+  }
+
+  private triggerIframePrint(html: string): void {
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
     iframe.style.width = '0';
