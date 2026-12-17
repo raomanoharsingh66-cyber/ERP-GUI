@@ -164,7 +164,7 @@ import { NotificationService } from '../../core/services/notification.service';
       @if (tab() === 'customers') {
         <div class="master-grid">
           <div class="shop-card">
-            <h3 class="card-title">+ Add Customer</h3>
+            <h3 class="card-title">{{ editingCustomerId() ? 'Edit Customer' : '+ Add Customer' }}</h3>
             <div class="form-stack">
               <div class="form-group">
                 <label>Customer Name *</label>
@@ -178,9 +178,14 @@ import { NotificationService } from '../../core/services/notification.service';
                 <label>Address / City (Optional)</label>
                 <input type="text" [(ngModel)]="customerForm.billingAddress" placeholder="Shop / Home address" class="shop-input" />
               </div>
-              <button (click)="saveCustomer()" [disabled]="saving()" class="btn-shop-primary">
-                {{ saving() ? 'Saving...' : 'Save Customer' }}
-              </button>
+              <div class="btn-row">
+                <button (click)="saveCustomer()" [disabled]="saving()" class="btn-shop-primary">
+                  {{ saving() ? 'Saving...' : (editingCustomerId() ? 'Update Customer' : 'Save Customer') }}
+                </button>
+                @if (editingCustomerId()) {
+                  <button type="button" (click)="cancelEditCustomer()" class="btn-shop-cancel">Cancel</button>
+                }
+              </div>
             </div>
           </div>
 
@@ -192,6 +197,7 @@ import { NotificationService } from '../../core/services/notification.service';
                   <th>Name</th>
                   <th>Phone</th>
                   <th class="text-right">Due Balance</th>
+                  <th class="text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -202,9 +208,12 @@ import { NotificationService } from '../../core/services/notification.service';
                     <td class="text-right" [class.text-rose]="c.outstandingBalance > 0">
                       ₹{{ (c.outstandingBalance || 0).toLocaleString('en-IN') }}
                     </td>
+                    <td class="text-right">
+                      <button type="button" (click)="editCustomer(c)" class="btn-edit-mini">Edit</button>
+                    </td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="3" class="empty-cell">No customers yet.</td></tr>
+                  <tr><td colspan="4" class="empty-cell">No customers yet.</td></tr>
                 }
               </tbody>
             </table>
@@ -288,6 +297,10 @@ import { NotificationService } from '../../core/services/notification.service';
     .btn-shop-primary { background: #2563eb; color: #fff; padding: 0.7rem 1.15rem; border-radius: 10px; font-weight: 600; font-size: 0.9rem; border: none; cursor: pointer; margin-top: 0.25rem; }
     .btn-shop-primary:hover { background: #1d4ed8; }
     .btn-shop-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-row { display: flex; gap: 0.5rem; align-items: center; }
+    .btn-shop-cancel { background: #fff; color: #475569; padding: 0.68rem 1rem; border-radius: 10px; font-weight: 600; font-size: 0.9rem; border: 1px solid #cbd5e1; cursor: pointer; margin-top: 0.25rem; }
+    .btn-edit-mini { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 0.28rem 0.65rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .btn-edit-mini:hover { background: #dbeafe; }
 
     .shop-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
     .shop-table th { text-align: left; padding: 0.65rem 0.5rem; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0; }
@@ -314,6 +327,8 @@ export class ShopMastersComponent implements OnInit {
   uoms = signal<any[]>([]);
   customers = signal<any[]>([]);
   suppliers = signal<any[]>([]);
+  editingCustomerId = signal<string | null>(null);
+  editingCustomerRef = signal<any | null>(null);
 
   productForm = {
     name: '',
@@ -438,12 +453,52 @@ export class ShopMastersComponent implements OnInit {
     });
   }
 
+  editCustomer(c: any): void {
+    this.editingCustomerId.set(c.id);
+    this.editingCustomerRef.set(c);
+    this.customerForm = {
+      name: c.name || '',
+      phone: c.phone || '',
+      billingAddress: c.billingAddress || ''
+    };
+  }
+
+  cancelEditCustomer(): void {
+    this.editingCustomerId.set(null);
+    this.editingCustomerRef.set(null);
+    this.customerForm = { name: '', phone: '', billingAddress: '' };
+  }
+
   saveCustomer(): void {
     if (!this.customerForm.name.trim()) {
       this.notify.warning('Name Required', 'Please enter a customer name.');
       return;
     }
     this.saving.set(true);
+    const editId = this.editingCustomerId();
+
+    if (editId) {
+      const existing = this.editingCustomerRef() || {};
+      this.salesService.updateCustomer(editId, {
+        ...existing,
+        name: this.customerForm.name.trim(),
+        phone: this.customerForm.phone.trim() || undefined,
+        billingAddress: this.customerForm.billingAddress.trim() || undefined
+      }).subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.notify.success('Customer Updated', `${this.customerForm.name} updated.`);
+          this.cancelEditCustomer();
+          this.loadAll();
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.notify.error('Update Failed', err?.error?.message || 'Could not update customer.');
+        }
+      });
+      return;
+    }
+
     this.salesService.createCustomer({
       name: this.customerForm.name.trim(),
       phone: this.customerForm.phone.trim() || undefined,
