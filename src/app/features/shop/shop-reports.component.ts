@@ -32,6 +32,9 @@ import { NotificationService } from '../../core/services/notification.service';
         <button (click)="activeTab.set('payment')" [class.tab-active]="activeTab() === 'payment'" class="tab-btn">
           💰 Customer Payment Report
         </button>
+        <button (click)="activeTab.set('refund')" [class.tab-active]="activeTab() === 'refund'" class="tab-btn">
+          ↩ Refund Report
+        </button>
         <button (click)="activeTab.set('stock')" [class.tab-active]="activeTab() === 'stock'" class="tab-btn">
           📦 Stock Summary
         </button>
@@ -299,7 +302,80 @@ import { NotificationService } from '../../core/services/notification.service';
         </div>
       }
 
-      <!-- 4. STOCK SUMMARY -->
+      <!-- 4. REFUND REPORT -->
+      @if (activeTab() === 'refund') {
+        <div class="shop-card">
+          <div class="filter-row">
+            <div class="filter-field">
+              <label>From Date</label>
+              <input type="date" [(ngModel)]="refFromInput" class="shop-input" />
+            </div>
+            <div class="filter-field">
+              <label>To Date</label>
+              <input type="date" [(ngModel)]="refToInput" class="shop-input" />
+            </div>
+            <div class="filter-field">
+              <label>Customer Name Search</label>
+              <input
+                type="text"
+                [(ngModel)]="refCustomerInput"
+                placeholder="Type customer name..."
+                class="shop-input" />
+            </div>
+            <div class="filter-actions">
+              <button (click)="searchRefund()" class="btn-search">🔍 Search</button>
+              <button (click)="clearRefundFilters()" class="btn-shop-outline">Reset</button>
+              @if (refSearched()) {
+                <button (click)="downloadRefundExcel()" class="btn-excel">⬇ Download Excel</button>
+              }
+            </div>
+          </div>
+
+          @if (!refSearched()) {
+            <div class="prompt-box">Select filters above and click <strong>Search</strong> to show Refund Report data.</div>
+          } @else {
+            <div class="mini-totals">
+              <span>Total Refunds: <strong>{{ filteredRefunds().length }}</strong></span>
+              <span>Total Money Refunded: <strong class="text-rose">₹{{ totalRefunded().toLocaleString('en-IN') }}</strong></span>
+            </div>
+
+            <div class="table-wrap">
+              <table class="shop-table">
+                <thead>
+                  <tr>
+                    <th>Return No</th>
+                    <th>Date</th>
+                    <th>Bill No</th>
+                    <th>Customer</th>
+                    <th>Returned Item</th>
+                    <th>Reason</th>
+                    <th class="text-right">Refunded Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of filteredRefunds(); track r.id) {
+                    <tr>
+                      <td class="font-semibold">{{ r.returnNo }}</td>
+                      <td>{{ r.date }}</td>
+                      <td>{{ r.billNo }}</td>
+                      <td class="font-medium">{{ r.customerName }}</td>
+                      <td>{{ r.returnedProductName }} ({{ r.returnedQty }})</td>
+                      <td class="text-muted">{{ r.reason }}</td>
+                      <td class="text-right text-rose font-semibold">
+                        ₹{{ Math.abs(r.netDifference).toLocaleString('en-IN') }}
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="7" class="empty-cell">No refunds match your filter.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- 5. STOCK SUMMARY -->
       @if (activeTab() === 'stock') {
         <div class="shop-card">
           <div class="card-head-row">
@@ -511,7 +587,7 @@ export class ShopReportsComponent implements OnInit {
   private dashboardService = inject(DashboardService);
   private notify = inject(NotificationService);
 
-  activeTab = signal<'purchase' | 'sales' | 'payment' | 'stock'>('purchase');
+  activeTab = signal<'purchase' | 'sales' | 'payment' | 'refund' | 'stock'>('purchase');
   shopName = signal('Our Shop');
   showBulkModal = signal(false);
   sentIds = signal<Set<string>>(new Set());
@@ -529,6 +605,7 @@ export class ShopReportsComponent implements OnInit {
   suppliers = signal<any[]>([]);
   customers = signal<any[]>([]);
   products = signal<any[]>([]);
+  returns = signal<any[]>(this.loadReturns());
 
   private readonly todayStr = new Date().toLocaleDateString('en-CA');
 
@@ -560,6 +637,15 @@ export class ShopReportsComponent implements OnInit {
   payTo = signal(this.todayStr);
   payCustomerSearch = signal('');
   payStatus = signal<'all' | 'clear' | 'due'>('all');
+
+  // Refund filter inputs & applied state
+  refFromInput = this.todayStr;
+  refToInput = this.todayStr;
+  refCustomerInput = '';
+  refSearched = signal(false);
+  refFrom = signal(this.todayStr);
+  refTo = signal(this.todayStr);
+  refCustomerSearch = signal('');
 
   filteredPurchases = computed(() => {
     if (!this.purSearched()) return [];
@@ -621,6 +707,25 @@ export class ShopReportsComponent implements OnInit {
   paymentDueTotal = computed(() => this.filteredPayments().reduce((s, i) => s + (i.balanceAmount || 0), 0));
   duePaymentsList = computed(() => this.filteredPayments().filter(i => (i.balanceAmount || 0) > 0));
   duePaymentsCount = computed(() => this.duePaymentsList().length);
+
+  filteredRefunds = computed(() => {
+    if (!this.refSearched()) return [];
+    const from = this.refFrom();
+    const to = this.refTo();
+    const q = this.refCustomerSearch().trim().toLowerCase();
+    return this.returns().filter(r => {
+      if ((r.netDifference || 0) >= 0) return false;
+      const d = (r.date || '').slice(0, 10);
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      if (q && !(r.customerName || 'Walk-in').toLowerCase().includes(q)) return false;
+      return true;
+    });
+  });
+
+  totalRefunded = computed(() =>
+    this.filteredRefunds().reduce((s, r) => s + Math.abs(r.netDifference || 0), 0)
+  );
 
   stockValue = computed(() =>
     this.products().reduce((s, p) => s + (p.totalStockQuantity || 0) * (p.purchasePrice || 0), 0)
@@ -879,6 +984,48 @@ export class ShopReportsComponent implements OnInit {
       (inv.balanceAmount || 0) <= 0 ? 'Payment Clear' : 'Due Payment'
     ]);
     this.exportCsv('Customer_Payment_Report.csv', headers, rows);
+  }
+
+  private loadReturns(): any[] {
+    try {
+      const raw = localStorage.getItem('shop_returns_history');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  searchRefund(): void {
+    this.returns.set(this.loadReturns());
+    this.refFrom.set(this.refFromInput);
+    this.refTo.set(this.refToInput);
+    this.refCustomerSearch.set(this.refCustomerInput);
+    this.refSearched.set(true);
+  }
+
+  clearRefundFilters(): void {
+    this.refFromInput = this.todayStr;
+    this.refToInput = this.todayStr;
+    this.refCustomerInput = '';
+    this.refFrom.set(this.todayStr);
+    this.refTo.set(this.todayStr);
+    this.refCustomerSearch.set('');
+    this.refSearched.set(false);
+  }
+
+  downloadRefundExcel(): void {
+    const headers = ['Return No', 'Date', 'Bill No', 'Customer', 'Returned Item', 'Qty', 'Reason', 'Refunded Amount'];
+    const rows = this.filteredRefunds().map(r => [
+      r.returnNo,
+      r.date,
+      r.billNo,
+      r.customerName,
+      r.returnedProductName,
+      r.returnedQty,
+      r.reason,
+      Math.abs(r.netDifference || 0)
+    ]);
+    this.exportCsv('Refund_Report.csv', headers, rows);
   }
 
   downloadStockExcel(): void {
