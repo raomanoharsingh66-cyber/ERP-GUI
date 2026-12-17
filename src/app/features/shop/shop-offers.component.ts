@@ -113,11 +113,28 @@ interface ShopOffer {
 
             <button
               type="button"
+              (click)="copyOfferMessage()"
+              [disabled]="!canSend()"
+              class="btn-copy-msg"
+              title="Copy message to paste in WhatsApp Broadcast List">
+              📋 Copy Message
+            </button>
+
+            <button
+              type="button"
               (click)="sendNext()"
               [disabled]="!canSend() || pendingCount() === 0"
               class="btn-wa-all">
-              📲 Send Next ({{ sentIds().size }}/{{ filteredCustomers().length }})
+              @if (nextCustomer(); as nextC) {
+                <span>📲 Send Next: {{ nextC.name }} ({{ sentIds().size + 1 }}/{{ filteredCustomers().length }})</span>
+              } @else {
+                <span>✓ All Sent ({{ sentIds().size }}/{{ filteredCustomers().length }})</span>
+              }
             </button>
+
+            @if (sentIds().size > 0) {
+              <button type="button" (click)="resetSent()" class="btn-reset-sent">Reset</button>
+            }
           </div>
 
           <!-- Customers Table -->
@@ -197,6 +214,9 @@ interface ShopOffer {
     .btn-wa-all { background: #16a34a; color: #fff; padding: 0.58rem 1rem; border-radius: 9px; font-weight: 700; font-size: 0.85rem; border: none; cursor: pointer; white-space: nowrap; }
     .btn-wa-all:hover { background: #15803d; }
     .btn-wa-all:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-copy-msg { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 0.55rem 0.9rem; border-radius: 9px; font-weight: 600; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
+    .btn-copy-msg:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-reset-sent { background: #fff; color: #475569; border: 1px solid #cbd5e1; padding: 0.55rem 0.8rem; border-radius: 9px; font-weight: 600; font-size: 0.82rem; cursor: pointer; }
 
     .table-wrap { overflow-x: auto; max-height: 420px; overflow-y: auto; }
     .shop-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
@@ -244,6 +264,10 @@ export class ShopOffersComponent implements OnInit {
 
   pendingCount = computed(() =>
     this.filteredCustomers().filter(c => !this.sentIds().has(c.id)).length
+  );
+
+  nextCustomer = computed(() =>
+    this.filteredCustomers().find(c => !this.sentIds().has(c.id)) || null
   );
 
   ngOnInit(): void {
@@ -345,9 +369,22 @@ export class ShopOffersComponent implements OnInit {
   }
 
   sendNext(): void {
-    const nextCust = this.filteredCustomers().find(c => !this.sentIds().has(c.id));
+    const nextCust = this.nextCustomer();
     if (nextCust) {
       this.sendToCustomer(nextCust);
     }
+  }
+
+  resetSent(): void {
+    this.sentIds.set(new Set());
+  }
+
+  copyOfferMessage(): void {
+    if (!this.canSend()) return;
+    const msg = this.buildMessage('Customer');
+    navigator.clipboard?.writeText(msg).then(
+      () => this.notify.success('Copied!', 'Offer message copied—paste it into a WhatsApp Broadcast List.'),
+      () => this.notify.error('Copy Failed', 'Please select and copy the preview text manually.')
+    );
   }
 }
