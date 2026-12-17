@@ -122,11 +122,20 @@ interface ShopOffer {
 
             <button
               type="button"
+              (click)="sendAllCustomers()"
+              [disabled]="!canSend() || pendingCount() === 0"
+              class="btn-wa-all"
+              title="Open WhatsApp for all remaining customers (allow pop-ups if browser asks)">
+              📲 Send All ({{ pendingCount() }})
+            </button>
+
+            <button
+              type="button"
               (click)="sendNext()"
               [disabled]="!canSend() || pendingCount() === 0"
-              class="btn-wa-all">
+              class="btn-wa-next">
               @if (nextCustomer(); as nextC) {
-                <span>📲 Send Next: {{ nextC.name }} ({{ sentIds().size + 1 }}/{{ filteredCustomers().length }})</span>
+                <span>Next: {{ nextC.name }} ({{ sentIds().size + 1 }}/{{ filteredCustomers().length }})</span>
               } @else {
                 <span>✓ All Sent ({{ sentIds().size }}/{{ filteredCustomers().length }})</span>
               }
@@ -214,6 +223,9 @@ interface ShopOffer {
     .btn-wa-all { background: #16a34a; color: #fff; padding: 0.58rem 1rem; border-radius: 9px; font-weight: 700; font-size: 0.85rem; border: none; cursor: pointer; white-space: nowrap; }
     .btn-wa-all:hover { background: #15803d; }
     .btn-wa-all:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-wa-next { background: #dcfce7; color: #15803d; border: 1px solid #86efac; padding: 0.55rem 0.9rem; border-radius: 9px; font-weight: 600; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
+    .btn-wa-next:hover { background: #bbf7d0; }
+    .btn-wa-next:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-copy-msg { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 0.55rem 0.9rem; border-radius: 9px; font-weight: 600; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
     .btn-copy-msg:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-reset-sent { background: #fff; color: #475569; border: 1px solid #cbd5e1; padding: 0.55rem 0.8rem; border-radius: 9px; font-weight: 600; font-size: 0.82rem; cursor: pointer; }
@@ -366,6 +378,40 @@ export class ShopOffersComponent implements OnInit {
       : `https://wa.me/?text=${encodeURIComponent(msg)}`;
 
     window.open(url, '_blank');
+  }
+
+  sendAllCustomers(): void {
+    if (!this.canSend()) {
+      this.notify.warning('Enter Offer', 'Please enter Offer Title and Details first.');
+      return;
+    }
+    const remaining = this.filteredCustomers().filter(c => !this.sentIds().has(c.id));
+    if (remaining.length === 0) return;
+
+    const updatedSent = new Set(this.sentIds());
+    let blocked = false;
+
+    remaining.forEach((c) => {
+      updatedSent.add(c.id);
+      const rawPhone = (c.phone || '').replace(/\D/g, '');
+      const waPhone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+      const msg = this.buildMessage(c.name || 'Customer');
+      const url = waPhone
+        ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      const win = window.open(url, '_blank');
+      if (!win) blocked = true;
+    });
+
+    this.sentIds.set(updatedSent);
+    if (blocked) {
+      this.notify.warning(
+        'Allow Pop-ups',
+        'Your browser blocked opening multiple WhatsApp tabs. Click "Always allow pop-ups" in the address bar and try again.'
+      );
+    } else {
+      this.notify.success('Opened WhatsApp', `Opened WhatsApp for ${remaining.length} customers.`);
+    }
   }
 
   sendNext(): void {
