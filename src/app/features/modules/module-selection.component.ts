@@ -49,8 +49,49 @@ import { AuthService } from '../../core/services/auth.service';
           </p>
         </div>
 
-        <!-- Two Core Modules Grid -->
+        <!-- Core Modules Grid -->
         <div class="modules-grid">
+          <!-- Card 0: Simple Shop (Recommended for Small Shops) -->
+          <div class="glass-card module-card module-shop" (click)="openSimpleShop()">
+            <div class="card-badge badge-shop-card">Recommended • Easy UI</div>
+
+            <div class="card-icon-wrap icon-shop-card">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-8 h-8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l1-5h16l1 5M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9M9 20v-6h6v6" />
+              </svg>
+            </div>
+
+            <h2 class="card-title">Simple Shop</h2>
+            <p class="card-desc">
+              Clean, normal, easy-to-use billing & stock software built for small shop owners—no confusing accounting or complex screens.
+            </p>
+
+            <ul class="feature-bullets">
+              <li>
+                <span class="check-icon check-shop">✓</span> Quick Sales Bill & Print Receipt
+              </li>
+              <li>
+                <span class="check-icon check-shop">✓</span> Easy Stock Add & Low Stock Alerts
+              </li>
+              <li>
+                <span class="check-icon check-shop">✓</span> Simple Purchase Entry
+              </li>
+              <li>
+                <span class="check-icon check-shop">✓</span> Master All (Products, Categories, Customers, Suppliers)
+              </li>
+              <li>
+                <span class="check-icon check-shop">✓</span> Daily & Monthly Simple Reports
+              </li>
+            </ul>
+
+            <div class="card-action">
+              <button class="btn btn-shop-launch w-full launch-btn">
+                <span>Open Simple Shop</span>
+                <span class="arrow-right">&rarr;</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Card 1: BizFlow ERP -->
           <div class="glass-card module-card module-bizflow" (click)="openBizFlow()">
             <div class="card-badge">General Enterprise</div>
@@ -249,7 +290,7 @@ import { AuthService } from '../../core/services/auth.service';
       color: var(--accent-rose);
     }
     .entry-main {
-      max-width: 1080px;
+      max-width: 1240px;
       margin: 1.5rem auto;
       width: 100%;
       position: relative;
@@ -288,8 +329,8 @@ import { AuthService } from '../../core/services/auth.service';
     }
     .modules-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 2rem;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.5rem;
     }
     @media (max-width: 768px) {
       .modules-grid {
@@ -311,6 +352,13 @@ import { AuthService } from '../../core/services/auth.service';
     .module-card:hover {
       transform: translateY(-6px);
       box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+    }
+    .module-shop {
+      border-color: rgba(37, 99, 235, 0.35);
+    }
+    .module-shop:hover {
+      border-color: rgba(59, 130, 246, 0.8);
+      box-shadow: 0 20px 40px -15px rgba(37, 99, 235, 0.35);
     }
     .module-bizflow:hover {
       border-color: rgba(99, 102, 241, 0.6);
@@ -338,6 +386,11 @@ import { AuthService } from '../../core/services/auth.service';
       border-color: rgba(236, 72, 153, 0.35);
       color: #f472b6;
     }
+    .badge-shop-card {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
     .card-icon-wrap {
       width: 60px;
       height: 60px;
@@ -346,6 +399,11 @@ import { AuthService } from '../../core/services/auth.service';
       align-items: center;
       justify-content: center;
       margin-bottom: 1.25rem;
+    }
+    .icon-shop-card {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(14, 165, 233, 0.45));
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      color: #60a5fa;
     }
     .icon-bizflow {
       background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(79, 70, 229, 0.4));
@@ -400,6 +458,19 @@ import { AuthService } from '../../core/services/auth.service';
       font-size: 0.9rem;
       font-weight: 600;
     }
+    .btn-shop-launch {
+      background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+      transition: all 0.2s ease;
+    }
+    .btn-shop-launch:hover {
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.55);
+      transform: translateY(-1px);
+    }
     .btn-clothhub {
       background: linear-gradient(135deg, #ec4899 0%, #a855f7 100%);
       color: #ffffff;
@@ -445,6 +516,10 @@ export class ModuleSelectionComponent {
       return (user.firstName[0] + (user.lastName ? user.lastName[0] : '')).toUpperCase();
     }
     return 'MS';
+  }
+
+  openSimpleShop(): void {
+    this.moduleContext.setModule('shop', true);
   }
 
   openBizFlow(): void {

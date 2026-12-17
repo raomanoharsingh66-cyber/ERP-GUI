@@ -21,10 +21,20 @@ interface NavCategory {
   standalone: true,
   imports: [CommonModule, RouterModule],
   template: `
-    <aside class="sidebar-container" [class.sidebar-clothhub]="moduleContext.isClothHub()">
+    <aside class="sidebar-container" [class.sidebar-clothhub]="moduleContext.isClothHub()" [class.sidebar-shop]="moduleContext.isShop()">
       <!-- Brand Header -->
       <div class="brand-header">
-        @if (moduleContext.isClothHub()) {
+        @if (moduleContext.isShop()) {
+          <div class="brand-icon icon-shop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l1-5h16l1 5M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9M9 20v-6h6v6" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title text-shop">Simple Shop</span>
+            <span class="brand-badge badge-shop">EASY MODE</span>
+          </div>
+        } @else if (moduleContext.isClothHub()) {
           <div class="brand-icon icon-clothhub">
             <!-- Garment hanger icon -->
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6">
@@ -51,14 +61,19 @@ interface NavCategory {
 
       <!-- Quick Module Switcher Strip -->
       <div class="module-switcher-strip">
-        @if (moduleContext.isClothHub()) {
-          <button (click)="moduleContext.setModule('bizflow')" class="btn-switch-module" title="Switch to Industrial & Wholesale ERP">
+        @if (moduleContext.isShop()) {
+          <button (click)="moduleContext.setModule('bizflow')" class="btn-switch-module btn-switch-shop-to-erp" title="Switch to Full BizFlow ERP">
+            <span>Advanced ERP</span>
+            <span class="switch-icon">&rarr;</span>
+          </button>
+        } @else if (moduleContext.isClothHub()) {
+          <button (click)="moduleContext.setModule('shop')" class="btn-switch-module" title="Switch to Simple Shop Mode">
             <span class="switch-icon">&larr;</span>
-            <span>Switch to BizFlow ERP</span>
+            <span>Simple Shop Mode</span>
           </button>
         } @else {
-          <button (click)="moduleContext.setModule('clothhub')" class="btn-switch-module btn-switch-cloth" title="Switch to Clothing Retail & POS">
-            <span>Switch to Cloth Hub</span>
+          <button (click)="moduleContext.setModule('shop')" class="btn-switch-module btn-switch-shop" title="Switch to Simple Small Shop UI">
+            <span>Simple Shop Mode</span>
             <span class="switch-icon">&rarr;</span>
           </button>
         }
@@ -66,7 +81,23 @@ interface NavCategory {
 
       <!-- Navigation Links -->
       <nav class="nav-section">
-        @if (moduleContext.isClothHub()) {
+        @if (moduleContext.isShop()) {
+          <!-- SIMPLE SHOP NAVIGATION (Clean & Easy for Small Shop Users) -->
+          <div class="nav-category">SHOP MENU</div>
+          <ul class="nav-list">
+            @for (item of shopNavItems; track item.route) {
+              <li>
+                <a [routerLink]="item.route" routerLinkActive="active" class="nav-link nav-link-shop">
+                  <span class="nav-icon" [innerHTML]="item.icon"></span>
+                  <span class="nav-label">{{ item.label }}</span>
+                  @if (item.badge) {
+                    <span class="badge ml-auto" [class]="item.badgeClass || 'badge-shop-item'">{{ item.badge }}</span>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        } @else if (moduleContext.isClothHub()) {
           <!-- CLOTH HUB DEDICATED NAVIGATION -->
           @for (cat of clothHubNavCategories; track cat.category) {
             <div class="nav-category">{{ cat.category }}</div>
@@ -352,10 +383,120 @@ interface NavCategory {
       border-color: rgba(255, 255, 255, 0.2);
     }
     .ml-auto { margin-left: auto; }
+
+    /* Simple Shop Light Sidebar */
+    .sidebar-shop {
+      background: #ffffff;
+      border-right: 1px solid #e2e8f0;
+    }
+    .sidebar-shop .brand-header {
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .icon-shop {
+      background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .text-shop {
+      color: #0f172a !important;
+    }
+    .badge-shop {
+      background: #dbeafe;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .btn-switch-shop {
+      background: rgba(37, 99, 235, 0.12);
+      color: #60a5fa;
+      border-color: rgba(37, 99, 235, 0.3);
+    }
+    .btn-switch-shop-to-erp {
+      background: #f8fafc;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+    .btn-switch-shop-to-erp:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .sidebar-shop .nav-category {
+      color: #64748b;
+    }
+    .nav-link-shop {
+      color: #334155 !important;
+      font-size: 0.925rem !important;
+      padding: 0.75rem 0.9rem !important;
+      border-radius: 10px !important;
+    }
+    .nav-link-shop:hover {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    .nav-link-shop.active {
+      background: #eff6ff !important;
+      color: #1d4ed8 !important;
+      font-weight: 600 !important;
+      border: 1px solid #bfdbfe;
+    }
+    .badge-shop-item {
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .sidebar-shop .sidebar-footer {
+      border-top: 1px solid #f1f5f9;
+    }
+    .sidebar-shop .modules-hub-link {
+      background: #f8fafc;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+    .sidebar-shop .modules-hub-link:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
   `]
 })
 export class SidebarComponent {
   moduleContext = inject(ModuleContextService);
+
+  shopNavItems: NavItem[] = [
+    {
+      label: 'Home',
+      route: '/shop/dashboard',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>`
+    },
+    {
+      label: 'Sales / Billing',
+      route: '/shop/sales',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" /></svg>`,
+      badge: 'Bill',
+      badgeClass: 'badge-shop-item'
+    },
+    {
+      label: 'Purchase Entry',
+      route: '/shop/purchase',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>`
+    },
+    {
+      label: 'Stock Add / Check',
+      route: '/shop/stock',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>`
+    },
+    {
+      label: 'All Masters',
+      route: '/shop/masters',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>`
+    },
+    {
+      label: 'Simple Reports',
+      route: '/shop/reports',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>`
+    }
+  ];
 
   // CLOTH HUB DEDICATED NAVIGATION (Matching Section 3 of prompt)
   clothHubNavCategories: NavCategory[] = [

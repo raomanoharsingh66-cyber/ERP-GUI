@@ -40,6 +40,12 @@ import { ClothReportsComponent } from './features/cloth-hub/reports/cloth-report
 import { ClothCustomersComponent } from './features/cloth-hub/customers/cloth-customers.component';
 import { ClothExpensesComponent } from './features/cloth-hub/expenses/cloth-expenses.component';
 import { ClothSettingsComponent } from './features/cloth-hub/settings/cloth-settings.component';
+import { ShopDashboardComponent } from './features/shop/shop-dashboard.component';
+import { ShopStockComponent } from './features/shop/shop-stock.component';
+import { ShopSalesComponent } from './features/shop/shop-sales.component';
+import { ShopPurchaseComponent } from './features/shop/shop-purchase.component';
+import { ShopMastersComponent } from './features/shop/shop-masters.component';
+import { ShopReportsComponent } from './features/shop/shop-reports.component';
 
 export const routes: Routes = [
   {
@@ -60,8 +66,37 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        redirectTo: 'modules',
+        redirectTo: 'shop/dashboard',
         pathMatch: 'full'
+      },
+      {
+        path: 'shop',
+        redirectTo: 'shop/dashboard',
+        pathMatch: 'full'
+      },
+      {
+        path: 'shop/dashboard',
+        component: ShopDashboardComponent
+      },
+      {
+        path: 'shop/sales',
+        component: ShopSalesComponent
+      },
+      {
+        path: 'shop/purchase',
+        component: ShopPurchaseComponent
+      },
+      {
+        path: 'shop/stock',
+        component: ShopStockComponent
+      },
+      {
+        path: 'shop/masters',
+        component: ShopMastersComponent
+      },
+      {
+        path: 'shop/reports',
+        component: ShopReportsComponent
       },
       {
         path: 'cloth-hub',

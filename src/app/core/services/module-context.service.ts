@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
 
-export type AppModuleType = 'bizflow' | 'clothhub';
+export type AppModuleType = 'shop' | 'bizflow' | 'clothhub';
 
 @Injectable({
   providedIn: 'root'
@@ -18,10 +18,10 @@ export class ModuleContextService {
 
   private getInitialModule(): AppModuleType {
     const saved = localStorage.getItem(this.STORAGE_KEY) as AppModuleType;
-    if (saved === 'clothhub' || saved === 'bizflow') {
+    if (saved === 'shop' || saved === 'clothhub' || saved === 'bizflow') {
       return saved;
     }
-    return 'bizflow';
+    return 'shop';
   }
 
   private initRouteSync(): void {
@@ -29,7 +29,9 @@ export class ModuleContextService {
       filter(event => event instanceof NavigationEnd)
     ).subscribe((event: any) => {
       const url = event.urlAfterRedirects || event.url;
-      if (url.startsWith('/cloth-hub')) {
+      if (url.startsWith('/shop')) {
+        this.setModule('shop', false);
+      } else if (url.startsWith('/cloth-hub')) {
         this.setModule('clothhub', false);
       } else if (url.startsWith('/dashboard') || url.startsWith('/inventory') || url.startsWith('/sales') || url.startsWith('/purchases') || url.startsWith('/accounts')) {
         this.setModule('bizflow', false);
@@ -42,12 +44,18 @@ export class ModuleContextService {
     localStorage.setItem(this.STORAGE_KEY, module);
 
     if (navigate) {
-      if (module === 'clothhub') {
+      if (module === 'shop') {
+        this.router.navigate(['/shop/dashboard']);
+      } else if (module === 'clothhub') {
         this.router.navigate(['/cloth-hub/dashboard']);
       } else {
         this.router.navigate(['/dashboard']);
       }
     }
+  }
+
+  isShop(): boolean {
+    return this.activeModule() === 'shop';
   }
 
   isClothHub(): boolean {
@@ -59,7 +67,8 @@ export class ModuleContextService {
   }
 
   toggleModule(): void {
-    const next = this.isClothHub() ? 'bizflow' : 'clothhub';
+    const current = this.activeModule();
+    const next: AppModuleType = current === 'shop' ? 'bizflow' : current === 'bizflow' ? 'clothhub' : 'shop';
     this.setModule(next, true);
   }
 }

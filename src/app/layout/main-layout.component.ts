@@ -5,6 +5,7 @@ import { SidebarComponent } from './sidebar.component';
 import { NavbarComponent } from './navbar.component';
 import { NotificationService } from '../core/services/notification.service';
 import { AiSupportService } from '../core/services/ai-support.service';
+import { ModuleContextService } from '../core/services/module-context.service';
 import { AiSupportDrawerComponent } from '../features/ai-support/ai-support-drawer.component';
 
 @Component({
@@ -12,7 +13,7 @@ import { AiSupportDrawerComponent } from '../features/ai-support/ai-support-draw
   standalone: true,
   imports: [CommonModule, RouterModule, SidebarComponent, NavbarComponent, AiSupportDrawerComponent],
   template: `
-    <div class="layout-container">
+    <div class="layout-container" [class.theme-shop]="moduleContext.isShop()">
       <app-sidebar></app-sidebar>
       <div class="layout-main">
         <app-navbar></app-navbar>
@@ -24,11 +25,13 @@ import { AiSupportDrawerComponent } from '../features/ai-support/ai-support-draw
       <!-- AI Guided Support & Troubleshooting Drawer -->
       <app-ai-support-drawer></app-ai-support-drawer>
 
-      <!-- Global Floating AI Help Trigger Button -->
-      <button class="floating-ai-trigger pulse-ai" (click)="aiSupport.openDrawer()" title="Ask BizFlow AI: Guided Support & Troubleshooting">
-        <span class="ai-sparkle-icon">✨</span>
-        <span class="ai-trigger-label">Ask BizFlow AI</span>
-      </button>
+      <!-- Global Floating AI Help Trigger Button (hidden in Simple Shop mode to keep UI clean) -->
+      @if (!moduleContext.isShop()) {
+        <button class="floating-ai-trigger pulse-ai" (click)="aiSupport.openDrawer()" title="Ask BizFlow AI: Guided Support & Troubleshooting">
+          <span class="ai-sparkle-icon">✨</span>
+          <span class="ai-trigger-label">Ask BizFlow AI</span>
+        </button>
+      }
 
       <!-- Toast Container -->
       <div class="toast-container">
@@ -194,9 +197,34 @@ import { AiSupportDrawerComponent } from '../features/ai-support/ai-support-draw
       font-weight: 600;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     }
+
+    /* Simple Shop Clean Light Theme */
+    .layout-container.theme-shop {
+      --bg-main: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-surface-elevated: #f8fafc;
+      --bg-surface-glass: #ffffff;
+      --border-subtle: #e2e8f0;
+      --border-active: #2563eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 10px 24px rgba(15, 23, 42, 0.08);
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .layout-container.theme-shop .layout-content {
+      background: #f1f5f9;
+      padding: 1.5rem 1.75rem;
+    }
   `]
 })
 export class MainLayoutComponent {
   notificationService = inject(NotificationService);
   aiSupport = inject(AiSupportService);
+  moduleContext = inject(ModuleContextService);
 }

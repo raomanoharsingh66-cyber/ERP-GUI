@@ -11,21 +11,27 @@ import { ModuleContextService } from '../core/services/module-context.service';
   standalone: true,
   imports: [CommonModule, RouterModule],
   template: `
-    <header class="navbar-header glass-panel">
+    <header class="navbar-header glass-panel" [class.navbar-shop]="moduleContext.isShop()">
       <!-- Search Input -->
       <div class="search-box">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="search-icon">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <input type="text" placeholder="Search orders, invoices, products, customers... (Ctrl + K)" class="search-input" />
+        <input type="text" [placeholder]="moduleContext.isShop() ? 'Search items, bills, customers...' : 'Search orders, invoices, products, customers... (Ctrl + K)'" class="search-input" />
       </div>
 
       <!-- Right Actions -->
       <div class="navbar-actions">
         <!-- Module Mode Switcher Pill -->
-        <div class="active-module-pill" [class.clothhub-mode]="moduleContext.isClothHub()" (click)="moduleContext.toggleModule()" title="Click to toggle between BizFlow ERP and Cloth Hub">
+        <div class="active-module-pill"
+             [class.clothhub-mode]="moduleContext.isClothHub()"
+             [class.shop-mode]="moduleContext.isShop()"
+             (click)="moduleContext.toggleModule()"
+             title="Click to switch mode (Simple Shop / BizFlow ERP / Cloth Hub)">
           <span class="module-mode-dot"></span>
-          <span class="module-mode-text">{{ moduleContext.isClothHub() ? 'Cloth Hub Retail' : 'BizFlow ERP' }}</span>
+          <span class="module-mode-text">
+            {{ moduleContext.isShop() ? 'Simple Shop' : (moduleContext.isClothHub() ? 'Cloth Hub Retail' : 'BizFlow ERP') }}
+          </span>
           <span class="module-switch-hint">⇄ Switch</span>
         </div>
 
@@ -35,22 +41,24 @@ import { ModuleContextService } from '../core/services/module-context.service';
           </svg>
         </a>
 
-        <!-- Ask AI Header Trigger -->
-        <button class="ai-header-btn" (click)="aiSupport.openDrawer()" title="Ask BizFlow AI Support & Troubleshooting">
-          <span class="ai-icon">✨</span>
-          <span>Ask BizFlow AI</span>
-        </button>
+        @if (!moduleContext.isShop()) {
+          <!-- Ask AI Header Trigger -->
+          <button class="ai-header-btn" (click)="aiSupport.openDrawer()" title="Ask BizFlow AI Support & Troubleshooting">
+            <span class="ai-icon">✨</span>
+            <span>Ask BizFlow AI</span>
+          </button>
 
-        <!-- API Heartbeat indicator -->
-        <div class="api-status-pill" [class.connected]="isApiConnected()">
-          <span class="status-dot"></span>
-          <span class="status-label">{{ isApiConnected() ? 'API Live (net9.0)' : 'Connecting...' }}</span>
-        </div>
+          <!-- API Heartbeat indicator -->
+          <div class="api-status-pill" [class.connected]="isApiConnected()">
+            <span class="status-dot"></span>
+            <span class="status-label">{{ isApiConnected() ? 'API Live (net9.0)' : 'Connecting...' }}</span>
+          </div>
 
-        <!-- Business Currency Indicator -->
-        <div class="currency-badge">
-          <span>Currency: <strong>INR (₹)</strong></span>
-        </div>
+          <!-- Business Currency Indicator -->
+          <div class="currency-badge">
+            <span>Currency: <strong>INR (₹)</strong></span>
+          </div>
+        }
 
         <!-- Notifications -->
         <button class="icon-btn" title="Notifications">
@@ -294,6 +302,38 @@ import { ModuleContextService } from '../core/services/module-context.service';
     }
     .clothhub-mode .module-mode-dot {
       background: #ec4899;
+    }
+    .active-module-pill.shop-mode {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1d4ed8;
+    }
+    .active-module-pill.shop-mode:hover {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .shop-mode .module-mode-dot {
+      background: #2563eb;
+    }
+    .navbar-shop {
+      background: #ffffff !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+    }
+    .navbar-shop .search-box {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+    }
+    .navbar-shop .search-input {
+      color: #0f172a;
+    }
+    .navbar-shop .icon-btn,
+    .navbar-shop .user-pill {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+      color: #475569;
+    }
+    .navbar-shop .user-name {
+      color: #0f172a;
     }
     .module-switch-hint {
       font-size: 0.65rem;
