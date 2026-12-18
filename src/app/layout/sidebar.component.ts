@@ -87,13 +87,13 @@ interface NavCategory {
             <span class="switch-icon">&rarr;</span>
           </button>
         } @else if (moduleContext.isRestaurant()) {
-          <button (click)="moduleContext.setModule('shop')" class="btn-switch-module btn-switch-shop-to-erp" title="Switch to Simple Shop">
-            <span>Simple Shop</span>
+          <button (click)="moduleContext.setModule('busy')" class="btn-switch-module btn-switch-shop-to-erp" title="Switch to BUSY Accounting">
+            <span>BUSY Accounting</span>
             <span class="switch-icon">&rarr;</span>
           </button>
         } @else if (moduleContext.isShop()) {
-          <button (click)="moduleContext.setModule('restaurant')" class="btn-switch-module btn-switch-shop-to-erp" title="Switch to Restaurant Module">
-            <span>Restaurant Mode</span>
+          <button (click)="moduleContext.setModule('busy')" class="btn-switch-module btn-switch-shop-to-erp" title="Switch to BUSY Accounting">
+            <span>BUSY Accounting</span>
             <span class="switch-icon">&rarr;</span>
           </button>
         } @else if (moduleContext.isClothHub()) {
