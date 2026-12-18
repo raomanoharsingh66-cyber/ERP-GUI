@@ -11,13 +11,13 @@ import { ModuleContextService } from '../core/services/module-context.service';
   standalone: true,
   imports: [CommonModule, RouterModule],
   template: `
-    <header class="navbar-header glass-panel" [class.navbar-shop]="moduleContext.isShop() || moduleContext.isRestaurant()">
+    <header class="navbar-header glass-panel" [class.navbar-shop]="moduleContext.isShop() || moduleContext.isRestaurant() || moduleContext.isBusy()">
       <!-- Search Input -->
       <div class="search-box">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="search-icon">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <input type="text" [placeholder]="(moduleContext.isShop() || moduleContext.isRestaurant()) ? 'Search items, bills, tables...' : 'Search orders, invoices, products, customers... (Ctrl + K)'" class="search-input" />
+        <input type="text" [placeholder]="(moduleContext.isShop() || moduleContext.isRestaurant() || moduleContext.isBusy()) ? 'Search ledgers, vouchers, items...' : 'Search orders, invoices, products, customers... (Ctrl + K)'" class="search-input" />
       </div>
 
       <!-- Right Actions -->
@@ -25,12 +25,12 @@ import { ModuleContextService } from '../core/services/module-context.service';
         <!-- Module Mode Switcher Pill -->
         <div class="active-module-pill"
              [class.clothhub-mode]="moduleContext.isClothHub()"
-             [class.shop-mode]="moduleContext.isShop() || moduleContext.isRestaurant()"
+             [class.shop-mode]="moduleContext.isShop() || moduleContext.isRestaurant() || moduleContext.isBusy()"
              (click)="moduleContext.toggleModule()"
-             title="Click to switch mode (Simple Shop / Restaurant / BizFlow ERP / Cloth Hub)">
+             title="Click to switch mode (Simple Shop / Restaurant / BUSY Accounting / BizFlow ERP / Cloth Hub)">
           <span class="module-mode-dot"></span>
           <span class="module-mode-text">
-            {{ moduleContext.isShop() ? 'Simple Shop' : (moduleContext.isRestaurant() ? 'Restaurant' : (moduleContext.isClothHub() ? 'Cloth Hub Retail' : 'BizFlow ERP')) }}
+            {{ moduleContext.isShop() ? 'Simple Shop' : (moduleContext.isRestaurant() ? 'Restaurant' : (moduleContext.isBusy() ? 'BUSY Accounting' : (moduleContext.isClothHub() ? 'Cloth Hub Retail' : 'BizFlow ERP'))) }}
           </span>
           <span class="module-switch-hint">⇄ Switch</span>
         </div>
@@ -41,7 +41,7 @@ import { ModuleContextService } from '../core/services/module-context.service';
           </svg>
         </a>
 
-        @if (!moduleContext.isShop() && !moduleContext.isRestaurant()) {
+        @if (!moduleContext.isShop() && !moduleContext.isRestaurant() && !moduleContext.isBusy()) {
           <!-- Ask AI Header Trigger -->
           <button class="ai-header-btn" (click)="aiSupport.openDrawer()" title="Ask BizFlow AI Support & Troubleshooting">
             <span class="ai-icon">✨</span>

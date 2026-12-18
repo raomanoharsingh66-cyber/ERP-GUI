@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
 
-export type AppModuleType = 'shop' | 'restaurant' | 'bizflow' | 'clothhub';
+export type AppModuleType = 'shop' | 'restaurant' | 'busy' | 'bizflow' | 'clothhub';
 
 @Injectable({
   providedIn: 'root'
@@ -18,7 +18,7 @@ export class ModuleContextService {
 
   private getInitialModule(): AppModuleType {
     const saved = localStorage.getItem(this.STORAGE_KEY) as AppModuleType;
-    if (saved === 'shop' || saved === 'restaurant' || saved === 'clothhub' || saved === 'bizflow') {
+    if (saved === 'shop' || saved === 'restaurant' || saved === 'busy' || saved === 'clothhub' || saved === 'bizflow') {
       return saved;
     }
     return 'shop';
@@ -33,6 +33,8 @@ export class ModuleContextService {
         this.setModule('shop', false);
       } else if (url.startsWith('/restaurant')) {
         this.setModule('restaurant', false);
+      } else if (url.startsWith('/busy')) {
+        this.setModule('busy', false);
       } else if (url.startsWith('/cloth-hub')) {
         this.setModule('clothhub', false);
       } else if (url.startsWith('/dashboard') || url.startsWith('/inventory') || url.startsWith('/sales') || url.startsWith('/purchases') || url.startsWith('/accounts')) {
@@ -50,6 +52,8 @@ export class ModuleContextService {
         this.router.navigate(['/shop/dashboard']);
       } else if (module === 'restaurant') {
         this.router.navigate(['/restaurant/tables']);
+      } else if (module === 'busy') {
+        this.router.navigate(['/busy/dashboard']);
       } else if (module === 'clothhub') {
         this.router.navigate(['/cloth-hub/dashboard']);
       } else {
@@ -66,6 +70,10 @@ export class ModuleContextService {
     return this.activeModule() === 'restaurant';
   }
 
+  isBusy(): boolean {
+    return this.activeModule() === 'busy';
+  }
+
   isClothHub(): boolean {
     return this.activeModule() === 'clothhub';
   }
@@ -77,7 +85,7 @@ export class ModuleContextService {
   toggleModule(): void {
     const current = this.activeModule();
     const next: AppModuleType =
-      current === 'shop' ? 'restaurant' : current === 'restaurant' ? 'bizflow' : current === 'bizflow' ? 'clothhub' : 'shop';
+      current === 'shop' ? 'restaurant' : current === 'restaurant' ? 'busy' : current === 'busy' ? 'bizflow' : current === 'bizflow' ? 'clothhub' : 'shop';
     this.setModule(next, true);
   }
 }

@@ -123,6 +123,36 @@ import { AuthService } from '../../core/services/auth.service';
             </div>
           </div>
 
+          <!-- Card 0C: BUSY Accounting -->
+          <div class="glass-card module-card module-busy" (click)="openBusy()">
+            <div class="card-badge badge-busy-card">GST &amp; Double-Entry</div>
+
+            <div class="card-icon-wrap icon-busy-card">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-8 h-8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+            </div>
+
+            <h2 class="card-title">BUSY Accounting</h2>
+            <p class="card-desc">
+              Complete Indian GST billing, 14 double-entry vouchers, multi-company &amp; financial year accounting, Trial Balance, P&amp;L, and Balance Sheet.
+            </p>
+
+            <ul class="feature-bullets">
+              <li><span class="check-icon">✓</span> Multi-Company &amp; Financial Year</li>
+              <li><span class="check-icon">✓</span> Account Groups, Ledgers &amp; Items</li>
+              <li><span class="check-icon">✓</span> 14 Vouchers (Sales, Purchase, Payment, Receipt, JV...)</li>
+              <li><span class="check-icon">✓</span> GSTR-1 / GSTR-3B &amp; Trial Balance / P&amp;L / BS</li>
+            </ul>
+
+            <div class="card-action">
+              <button class="btn btn-busy-launch w-full launch-btn">
+                <span>Open BUSY Accounting</span>
+                <span class="arrow-right">&rarr;</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Card 1: BizFlow ERP -->
           <div class="glass-card module-card module-bizflow" (click)="openBizFlow()">
             <div class="card-badge">General Enterprise</div>
@@ -418,6 +448,29 @@ import { AuthService } from '../../core/services/auth.service';
       box-shadow: 0 6px 20px rgba(234, 88, 12, 0.55);
       transform: translateY(-1px);
     }
+    .module-busy:hover {
+      border-color: rgba(20, 184, 166, 0.75);
+      box-shadow: 0 20px 40px -15px rgba(15, 118, 110, 0.35);
+    }
+    .badge-busy-card {
+      background: rgba(20, 184, 166, 0.15);
+      border-color: rgba(20, 184, 166, 0.4);
+      color: #2dd4bf;
+    }
+    .icon-busy-card {
+      background: linear-gradient(135deg, rgba(15, 118, 110, 0.25), rgba(20, 184, 166, 0.45));
+      border: 1px solid rgba(20, 184, 166, 0.5);
+      color: #2dd4bf;
+    }
+    .btn-busy-launch {
+      background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.35);
+      transition: all 0.2s ease;
+    }
     .module-bizflow:hover {
       border-color: rgba(99, 102, 241, 0.6);
       box-shadow: 0 20px 40px -15px rgba(99, 102, 241, 0.35);
@@ -582,6 +635,10 @@ export class ModuleSelectionComponent {
 
   openRestaurant(): void {
     this.moduleContext.setModule('restaurant', true);
+  }
+
+  openBusy(): void {
+    this.moduleContext.setModule('busy', true);
   }
 
   openBizFlow(): void {

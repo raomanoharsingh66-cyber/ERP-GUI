@@ -54,6 +54,10 @@ import { RestaurantKitchenComponent } from './features/restaurant/restaurant-kit
 import { RestaurantMenuComponent } from './features/restaurant/restaurant-menu.component';
 import { RestaurantReportsComponent } from './features/restaurant/restaurant-reports.component';
 import { RestaurantBillMakerComponent } from './features/restaurant/restaurant-bill-maker.component';
+import { BusyDashboardComponent } from './features/busy/busy-dashboard.component';
+import { BusyMastersComponent } from './features/busy/busy-masters.component';
+import { BusyVouchersComponent } from './features/busy/busy-vouchers.component';
+import { BusyReportsComponent } from './features/busy/busy-reports.component';
 
 export const routes: Routes = [
   {
@@ -142,6 +146,27 @@ export const routes: Routes = [
       {
         path: 'restaurant/bill-maker',
         component: RestaurantBillMakerComponent
+      },
+      {
+        path: 'busy',
+        redirectTo: 'busy/dashboard',
+        pathMatch: 'full'
+      },
+      {
+        path: 'busy/dashboard',
+        component: BusyDashboardComponent
+      },
+      {
+        path: 'busy/masters',
+        component: BusyMastersComponent
+      },
+      {
+        path: 'busy/vouchers',
+        component: BusyVouchersComponent
+      },
+      {
+        path: 'busy/reports',
+        component: BusyReportsComponent
       },
       {
         path: 'cloth-hub',

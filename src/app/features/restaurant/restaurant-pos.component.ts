@@ -110,7 +110,7 @@ import { NotificationService } from '../../core/services/notification.service';
               🍳 Save Order &amp; Print KOT
             </button>
             <button type="button" (click)="settleAndPrintBill()" [disabled]="lines().length === 0" class="btn-settle">
-              🧾 Settle &amp; Print Bill (A4)
+              🧾 Settle &amp; Print Bill
             </button>
           </div>
         </div>

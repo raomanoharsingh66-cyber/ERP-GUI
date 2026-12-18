@@ -21,10 +21,20 @@ interface NavCategory {
   standalone: true,
   imports: [CommonModule, RouterModule],
   template: `
-    <aside class="sidebar-container" [class.sidebar-clothhub]="moduleContext.isClothHub()" [class.sidebar-shop]="moduleContext.isShop() || moduleContext.isRestaurant()">
+    <aside class="sidebar-container" [class.sidebar-clothhub]="moduleContext.isClothHub()" [class.sidebar-shop]="moduleContext.isShop() || moduleContext.isRestaurant() || moduleContext.isBusy()">
       <!-- Brand Header -->
       <div class="brand-header">
-        @if (moduleContext.isRestaurant()) {
+        @if (moduleContext.isBusy()) {
+          <div class="brand-icon icon-busy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title text-shop">BUSY Books</span>
+            <span class="brand-badge badge-busy">GST &amp; ACC</span>
+          </div>
+        } @else if (moduleContext.isRestaurant()) {
           <div class="brand-icon icon-restaurant">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 3v7a3 3 0 003 3v8m4-18v18m5-18v7a3 3 0 01-3 3v8m6-18v18" />
@@ -71,7 +81,12 @@ interface NavCategory {
 
       <!-- Quick Module Switcher Strip -->
       <div class="module-switcher-strip">
-        @if (moduleContext.isRestaurant()) {
+        @if (moduleContext.isBusy()) {
+          <button (click)="moduleContext.setModule('shop')" class="btn-switch-module btn-switch-shop-to-erp" title="Switch to Simple Shop">
+            <span>Simple Shop</span>
+            <span class="switch-icon">&rarr;</span>
+          </button>
+        } @else if (moduleContext.isRestaurant()) {
           <button (click)="moduleContext.setModule('shop')" class="btn-switch-module btn-switch-shop-to-erp" title="Switch to Simple Shop">
             <span>Simple Shop</span>
             <span class="switch-icon">&rarr;</span>
@@ -96,7 +111,23 @@ interface NavCategory {
 
       <!-- Navigation Links -->
       <nav class="nav-section">
-        @if (moduleContext.isRestaurant()) {
+        @if (moduleContext.isBusy()) {
+          <!-- BUSY ACCOUNTING NAVIGATION -->
+          <div class="nav-category">BUSY ACCOUNTING</div>
+          <ul class="nav-list">
+            @for (item of busyNavItems; track item.route) {
+              <li>
+                <a [routerLink]="item.route" routerLinkActive="active" class="nav-link nav-link-shop">
+                  <span class="nav-icon" [innerHTML]="item.icon"></span>
+                  <span class="nav-label">{{ item.label }}</span>
+                  @if (item.badge) {
+                    <span class="badge ml-auto" [class]="item.badgeClass || 'badge-shop-item'">{{ item.badge }}</span>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        } @else if (moduleContext.isRestaurant()) {
           <!-- RESTAURANT NAVIGATION -->
           <div class="nav-category">RESTAURANT MENU</div>
           <ul class="nav-list">
@@ -433,6 +464,16 @@ interface NavCategory {
       color: #ffffff;
       box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
     }
+    .icon-busy {
+      background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+    }
+    .badge-busy {
+      background: #ccfbf1;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+    }
     .badge-restaurant {
       background: #ffedd5;
       color: #c2410c;
@@ -503,6 +544,31 @@ interface NavCategory {
 })
 export class SidebarComponent {
   moduleContext = inject(ModuleContextService);
+
+  busyNavItems: NavItem[] = [
+    {
+      label: 'Accounting Dashboard',
+      route: '/busy/dashboard',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>`
+    },
+    {
+      label: 'Masters (Ledgers & Items)',
+      route: '/busy/masters',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>`
+    },
+    {
+      label: 'Vouchers (14 Types)',
+      route: '/busy/vouchers',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>`,
+      badge: 'GST',
+      badgeClass: 'badge-shop-item'
+    },
+    {
+      label: 'Reports & Final Accounts',
+      route: '/busy/reports',
+      icon: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>`
+    }
+  ];
 
   restaurantNavItems: NavItem[] = [
     {
