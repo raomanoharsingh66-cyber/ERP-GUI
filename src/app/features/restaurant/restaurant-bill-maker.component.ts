@@ -193,8 +193,8 @@ interface BillRow {
               <div class="r-dash"></div>
 
               <div class="r-sum"><span>SUB TOTAL</span><span>{{ currency }} {{ subTotal().toFixed(2) }}</span></div>
-              <div class="r-sum"><span>CGST @ {{ (taxPercent / 2) }}%</span><span>{{ currency }} {{ halfTax().toFixed(2) }}</span></div>
-              <div class="r-sum"><span>SGST @ {{ (taxPercent / 2) }}%</span><span>{{ currency }} {{ halfTax().toFixed(2) }}</span></div>
+              <div class="r-sum"><span>CGST &#64; {{ (taxPercent / 2) }}%</span><span>{{ currency }} {{ halfTax().toFixed(2) }}</span></div>
+              <div class="r-sum"><span>SGST &#64; {{ (taxPercent / 2) }}%</span><span>{{ currency }} {{ halfTax().toFixed(2) }}</span></div>
               <div class="r-sum"><span></span><span>( + ) PETC ROUNDED</span></div>
 
               <div class="r-dash"></div>
